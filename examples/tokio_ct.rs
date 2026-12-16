@@ -13,7 +13,7 @@ fn lib_function( exec: impl LocalSpawn, tx: Sender<String> )
 	{
 		let not_send = Rc::new(5);
 
-		tx.send( format!("I can spawn a !Send future from a library with tokio runtime: {}", &not_send) )
+		tx.send( format!("I can spawn a !Send future from a library with tokio runtime: {}", not_send) )
 
 			.expect( "send string" );
 

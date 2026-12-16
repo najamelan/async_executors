@@ -97,7 +97,7 @@ fn spawn_with_ref()
 	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
-	#[ allow( clippy::needless_borrow ) ]
+	#[ allow( clippy::needless_borrows_for_generic_args ) ]
 	//
 	increment( 4, &exec, tx );
 
@@ -292,7 +292,7 @@ fn spawn_with_ref_local()
 	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
-	#[ allow( clippy::needless_borrow ) ]
+	#[ allow( clippy::needless_borrows_for_generic_args ) ]
 	//
 	increment_local( 4, &exec, tx );
 

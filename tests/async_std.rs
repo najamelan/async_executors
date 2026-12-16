@@ -84,7 +84,7 @@ fn spawn_with_ref()
 	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
-	#[ allow( clippy::needless_borrow ) ]
+	#[ allow( clippy::needless_borrows_for_generic_args ) ]
 	//
 	increment( 4, &exec, tx );
 
@@ -315,7 +315,7 @@ fn spawn_with_ref_local()
 
 	let res = AsyncStd::block_on( async
 	{
-		#[ allow( clippy::needless_borrow ) ]
+		#[ allow( clippy::needless_borrows_for_generic_args ) ]
 		//
 		increment_local( 4, &AsyncStd, tx );
 

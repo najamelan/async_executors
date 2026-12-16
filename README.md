@@ -72,8 +72,7 @@ This crate has a lot of features. Lets go over them:
 - `timer`  : Turns on the _futures-timer_ crate. This enables executors to async sleep. On _tokio_, alternatively you can enable `tokio_timer` to enable the tokio native timer. _async_std_, when not on wasm, provides a timer without needing this feature.
 
 ### Executor specific:
-- `async_global`      : Turns on the executor from [_async-global-executor_](https://docs.rs/async-global-executor).
-   Supports Wasm, `!Send` tasks.
+- `async_global`      : Turns on the executor from [_async-global-executor_](https://docs.rs/async-global-executor). Supports Wasm, `!Send` tasks.
 - `async_global_tokio`: Makes sure a tokio reactor is running for tasks spawned on [`AsyncGlobal`]. [`AsyncGlobal`] will implement the [`TokioIo`] trait.
 - `async_std`         : Turns on the executor from the [_async-std_](https://docs.rs/async-std) crate. Supports Wasm and `!Send` tasks.
 - `async_std_tokio`   : Makes sure a tokio reactor is running for tasks spawned on [`AsyncStd`]. [`AsyncStd`] will implement the [`TokioIo`] trait.

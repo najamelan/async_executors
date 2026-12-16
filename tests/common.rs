@@ -1,4 +1,4 @@
-#![ allow( dead_code ) ]
+#![ allow( dead_code, unused_imports ) ]
 
 //
 pub use
@@ -6,7 +6,7 @@ pub use
 	async_executors :: { *                                                                          } ,
 	futures::task   :: { LocalSpawn, LocalSpawnExt, Spawn, SpawnExt                                 } ,
 	futures         :: { channel::{ mpsc::Sender, oneshot }, executor::block_on, FutureExt, SinkExt } ,
-	std             :: { convert::TryFrom, rc::Rc                                                   } ,
+	std             :: { rc::Rc                                                                     } ,
 	std             :: { sync::{ atomic::{ AtomicBool, Ordering::SeqCst }, Arc }, time::Duration    } ,
 };
 
