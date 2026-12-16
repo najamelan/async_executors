@@ -117,6 +117,13 @@ impl TryFrom<Runtime> for TokioCt
 
 /// Create a [`TokioCt`] from a [`Handle`].
 ///
+/// # IO and timers
+///
+/// On a current thread runtime, [`TokioCt::block_on`] can't drive IO and timers when the executor was created from a
+/// [`Handle`], so futures waiting on them never complete. They only work if another thread is calling
+/// [`Runtime::block_on`] on the same runtime at the same time, or if you drive the executor with
+/// [`TokioCt::run_until`] from within the runtime. See [`Handle::block_on`].
+///
 /// # Errors
 /// Will fail if you pass a handle to a multithreaded runtime. Will return your [`Handle`].
 //
@@ -214,6 +221,13 @@ impl TokioCt
 	/// program is done when it returns.
 	///
 	/// See: [`tokio::runtime::Runtime::block_on`]
+	///
+	/// ## IO and timers
+	///
+	/// If this executor was created from a [`Handle`], this uses [`Handle::block_on`], which can't drive IO and timers
+	/// on a current thread runtime. Futures waiting on them never complete, unless another thread is calling
+	/// [`Runtime::block_on`] on the same runtime at the same time. Executors created with [`TokioCt::new`] or from a
+	/// [`Runtime`] don't have this limitation.
 	///
 	/// ## Panics
 	///
