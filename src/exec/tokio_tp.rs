@@ -220,8 +220,8 @@ impl TokioTp
 	///  other clones of the executor still alive.
 	///
 	///  # Errors
-	///  - [`TokioTpErr::Cloned`]: if the the [`TokioTp`] has been cloned. You can only shut down the last one.
-	///  - [`TokioTpErr::Handle`]: if the the [`TokioTp`] has been created from a handle. That is we don't own the [`Runtime`].
+	///  - [`TokioTpErr::Cloned`]: if the [`TokioTp`] has been cloned. You can only shut down the last one.
+	///  - [`TokioTpErr::Handle`]: if the [`TokioTp`] has been created from a handle. That is we don't own the [`Runtime`].
 	//
 	pub fn shutdown_timeout( self, duration: std::time::Duration ) -> Result<(), TokioTpErr>
 	{
@@ -260,8 +260,8 @@ impl TokioTp
 	///  other clones of the executor still alive.
 	///
 	///  # Errors
-	///  - [`TokioTpErr::Cloned`]: if the the [`TokioTp`] has been cloned. You can only shut down the last one.
-	///  - [`TokioTpErr::Handle`]: if the the [`TokioTp`] has been created from a handle. That is we don't own the [`Runtime`].
+	///  - [`TokioTpErr::Cloned`]: if the [`TokioTp`] has been cloned. You can only shut down the last one.
+	///  - [`TokioTpErr::Handle`]: if the [`TokioTp`] has been created from a handle. That is we don't own the [`Runtime`].
 	//
 	pub fn shutdown_background( self ) -> Result<(), TokioTpErr>
 	{

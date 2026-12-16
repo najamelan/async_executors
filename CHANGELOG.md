@@ -10,6 +10,10 @@
 
 [0.8.0]: https://github.com/najamelan/async_executors/compare/0.7.0..0.8.0
 
+### Added
+
+  - `TokioCt::shutdown_timeout` and `TokioCt::shutdown_background`, like `TokioTp` has.
+
 ### Updated
 
   - **BREAKING**: the `glommio` feature now uses [glommio-ng](https://crates.io/crates/glommio-ng) v0.12

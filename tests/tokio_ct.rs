@@ -37,6 +37,11 @@
 //
 // ✔ Joinhandle::detach allows task to keep running.
 //
+// ✔ shutdown_timeout doesn't wait for blocking tasks longer than the timeout.
+// ✔ shutdown_background doesn't wait for blocking tasks.
+// ✔ shutting down drops local tasks.
+// ✔ shutting down fails and returns the executor if it's cloned or created from a handle.
+//
 mod common;
 
 use
@@ -628,4 +633,128 @@ fn no_tokio_io()
 	};
 
 	exec.block_on( test );
+}
+
+
+// shutdown_timeout doesn't wait for a blocking task that runs longer than the timeout.
+//
+#[ test ]
+//
+fn shutdown_timeout()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let _task = exec.spawn_blocking( || std::thread::sleep( Duration::from_secs(10) ) );
+	let start = std::time::Instant::now();
+
+	exec.shutdown_timeout( Duration::from_millis(100) ).expect( "shutdown" );
+
+	assert!( start.elapsed() < Duration::from_secs(5) );
+}
+
+
+// shutdown_background doesn't wait for a blocking task.
+//
+#[ test ]
+//
+fn shutdown_background()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let _task = exec.spawn_blocking( || std::thread::sleep( Duration::from_secs(10) ) );
+	let start = std::time::Instant::now();
+
+	exec.shutdown_background().expect( "shutdown" );
+
+	assert!( start.elapsed() < Duration::from_secs(5) );
+}
+
+
+
+// Shutting down drops tasks that live in the LocalSet.
+//
+#[ test ]
+//
+fn shutdown_drops_local_tasks()
+{
+	struct Guard( Arc<AtomicBool> );
+
+
+	impl Drop for Guard
+	{
+		fn drop( &mut self )
+		{
+			self.0.store( true, SeqCst );
+		}
+	}
+
+
+	let exec    = TokioCt::new().expect( "create tokio current thread" );
+	let dropped = Arc::new( AtomicBool::new(false) );
+	let guard   = Guard( dropped.clone() );
+
+
+	exec.spawn_local( async move
+	{
+		let _guard = guard;
+
+		std::future::pending::<()>().await;
+
+	}).expect( "spawn" );
+
+
+	exec.shutdown_background().expect( "shutdown" );
+
+	assert!( dropped.load(SeqCst) );
+}
+
+
+
+// Shutting down a clone fails and gives the executor back, which keeps working.
+//
+#[ test ]
+//
+fn shutdown_cloned()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let clone = exec.clone();
+
+
+	let Err( TokioCtErr::Cloned(returned) ) = clone.shutdown_background()
+
+	else
+	{
+		panic!( "shutting down a clone should fail" );
+	};
+
+
+	assert_eq!
+	(
+		5,
+		returned.block_on(async
+		{
+			5
+		}),
+	);
+
+	drop( exec );
+
+	returned.shutdown_background().expect( "shutdown last copy" );
+}
+
+
+
+// Shutting down an executor created from a Handle fails, the runtime isn't ours.
+//
+#[ test ]
+//
+fn shutdown_from_handle()
+{
+	let rt   = tokio::runtime::Builder::new_current_thread().build().expect( "build runtime" );
+	let exec = TokioCt::try_from( rt.handle().clone() ).expect( "create TokioCt from handle" );
+
+	let Err( TokioCtErr::Handle(_) ) = exec.shutdown_timeout( Duration::from_millis(100) )
+
+	else
+	{
+		panic!( "shutting down an executor created from a handle should fail" );
+	};
 }

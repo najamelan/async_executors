@@ -245,6 +245,79 @@ impl TokioCt
 	{
 		self.local.run_until(f).await
 	}
+
+
+	/// See: [`tokio::runtime::Runtime::shutdown_timeout`]
+	///
+	/// This tries to unwrap the `Rc<Runtime>` we hold, so that works only if no other clones are around. If this is not the
+	/// only reference, self will be returned to you as an error. It means you cannot shutdown the runtime because there are
+	/// other clones of the executor still alive.
+	///
+	/// Tasks spawned with [`LocalSpawn`] or [`LocalSpawnHandle`] are dropped before the runtime shuts down.
+	///
+	/// # Errors
+	/// - [`TokioCtErr::Cloned`]: if the [`TokioCt`] has been cloned. You can only shut down the last one.
+	/// - [`TokioCtErr::Handle`]: if the [`TokioCt`] has been created from a handle. That is we don't own the [`Runtime`].
+	//
+	pub fn shutdown_timeout( self, duration: std::time::Duration ) -> Result<(), TokioCtErr>
+	{
+		self.into_runtime()?.shutdown_timeout( duration );
+
+		Ok(())
+	}
+
+
+	/// See: [`tokio::runtime::Runtime::shutdown_background`]
+	///
+	/// This tries to unwrap the `Rc<Runtime>` we hold, so that works only if no other clones are around. If this is not the
+	/// only reference, self will be returned to you as an error. It means you cannot shutdown the runtime because there are
+	/// other clones of the executor still alive.
+	///
+	/// Tasks spawned with [`LocalSpawn`] or [`LocalSpawnHandle`] are dropped before the runtime shuts down.
+	///
+	/// # Errors
+	/// - [`TokioCtErr::Cloned`]: if the [`TokioCt`] has been cloned. You can only shut down the last one.
+	/// - [`TokioCtErr::Handle`]: if the [`TokioCt`] has been created from a handle. That is we don't own the [`Runtime`].
+	//
+	pub fn shutdown_background( self ) -> Result<(), TokioCtErr>
+	{
+		self.into_runtime()?.shutdown_background();
+
+		Ok(())
+	}
+
+
+
+	// Take the runtime out if we are the last owner. Drops the LocalSet, so local tasks are dropped while the
+	// runtime is still alive.
+	//
+	fn into_runtime( self ) -> Result<Runtime, TokioCtErr>
+	{
+		let Self { spawner, local } = self;
+
+
+		let rc = match spawner
+		{
+			Spawner::Runtime(rc) => rc,
+
+			Spawner::Handle( handle ) =>
+			{
+				return Err( TokioCtErr::Handle(Self { spawner: Spawner::Handle( handle ), local }) );
+			}
+		};
+
+
+		match Rc::try_unwrap(rc)
+		{
+			Ok(rt) =>
+			{
+				drop( local );
+				Ok(rt)
+			}
+
+			Err(rc) => Err( TokioCtErr::Cloned(Self { spawner: Spawner::Runtime(rc), local }) )
+		}
+	}
 }
 
 
