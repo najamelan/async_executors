@@ -385,7 +385,6 @@ impl crate::Timer for TokioTp
 
 
 
-#[ cfg( feature = "tokio_tp" ) ]
 /// A few errors that can happen while using _tokio_ executors.
 //
 #[ derive( Debug, Clone ) ]

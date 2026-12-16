@@ -356,7 +356,6 @@ impl<R: Send + 'static> crate::SpawnBlocking<R> for TokioCt
 
 
 
-#[ cfg( feature = "tokio_ct" ) ]
 /// A few errors that can happen while using _tokio_ executors.
 //
 #[ derive( Debug, Clone ) ]

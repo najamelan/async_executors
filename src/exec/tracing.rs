@@ -81,11 +81,7 @@ impl<T> YieldNow for WithDispatch<T> where T: YieldNow {}
 
 impl<T, R> SpawnBlocking<R> for Instrumented<T> where T: SpawnBlocking<R>, R: Send + 'static
 {
-	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R>
-
-		where F   : FnOnce() -> R + Send + 'static ,
-		      Self: Sized                          ,
-
+	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R> where F: FnOnce() -> R + Send + 'static
 	{
 		self.inner().spawn_blocking(f)
 	}
@@ -104,11 +100,7 @@ impl<T, R> SpawnBlocking<R> for Instrumented<T> where T: SpawnBlocking<R>, R: Se
 
 impl<T, R> SpawnBlocking<R> for WithDispatch<T> where T: SpawnBlocking<R>, R: Send + 'static
 {
-	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R>
-
-		where F   : FnOnce() -> R + Send + 'static ,
-		      Self: Sized                          ,
-
+	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R> where F: FnOnce() -> R + Send + 'static
 	{
 		self.inner().spawn_blocking(f)
 	}
