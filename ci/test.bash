@@ -20,10 +20,13 @@ cargo check --features localpool
 cargo check --features threadpool
 
 
-# Do not try to test glommio on github actions. Glommio requires the rlimit to be raised, but we found
-# no proper way to get it working.
+# Glommio refuses to start an executor if the memlock rlimit is below 512 KiB, so only test it when the
+# limit allows it. `ulimit -l` reports KiB.
 #
-if [ -z "$GITHUB_ACTION" ]
+memlock=$(ulimit -l)
+echo "memlock rlimit: $memlock"
+
+if [ "$memlock" = "unlimited" ] || [ "$memlock" -ge 512 ]
 then
 
 	# Currently doc tests in readme will fail without all features, because we have no way of turning on
@@ -39,7 +42,7 @@ then
 	#
 	cargo test --features "timer async_global async_std localpool threadpool tokio_ct tokio_tp glommio"
 
-else # CI
+else # memlock too low for glommio
 
 	# all features without glommio:
 	#
