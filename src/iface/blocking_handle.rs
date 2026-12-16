@@ -2,9 +2,9 @@ use std::{ pin::Pin, task::{ Context, Poll } };
 
 
 #[ cfg( feature = "async_std" ) ] use async_std_crate::task::JoinHandle as AsyncStdJoinHandle;
-#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ] use tokio::task::JoinHandle as TokioJoinHandle;
-#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ] use std::task::ready;
-#[ cfg( feature = "async_global" ) ] type BoxedFut<T> = Pin<Box< dyn Future<Output = T> + Send >>;
+#[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use tokio::task::JoinHandle as TokioJoinHandle;
+#[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use std::task::ready;
+#[ cfg( feature = "async_global"                          ) ] use async_global_executor::Task as AsyncGlobalTask;
 
 
 /// A framework agnostic BlockingHandle type. This is returned by [`SpawnBlocking`](crate::SpawnBlocking).
@@ -29,12 +29,12 @@ impl<T> BlockingHandle<T>
 	}
 
 
-	/// Make a wrapper around the boxed [`Task`](async_global_executor::Task) returned by
+	/// Make a wrapper around the [`Task`](async_global_executor::Task) returned by
 	/// [`async_global_executor::spawn_blocking`].
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
-	pub fn async_global( task: BoxedFut<T> ) -> Self
+	pub fn async_global( task: AsyncGlobalTask<T> ) -> Self
 	{
 		Self( InnerBh::AsyncGlobal(task) )
 	}
@@ -66,7 +66,7 @@ enum InnerBh<T>
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
-	AsyncGlobal( BoxedFut<T> ),
+	AsyncGlobal( AsyncGlobalTask<T> ),
 
 	/// Wrapper around AsyncStd JoinHandle.
 	//

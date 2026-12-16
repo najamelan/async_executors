@@ -128,7 +128,7 @@ impl<R: Send + 'static> crate::SpawnBlocking<R> for AsyncGlobal
 	{
 		let handle = async_global::spawn_blocking(f);
 
-		crate::BlockingHandle::async_global( Box::pin(handle) )
+		crate::BlockingHandle::async_global( handle )
 	}
 
 
