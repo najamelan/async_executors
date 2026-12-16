@@ -5,7 +5,7 @@ use
 };
 
 
-/// Trait indicating that tasks can yield to the executor. This put's
+/// Trait indicating that tasks can yield to the executor. This puts
 /// the current task at the back of the schedulers queue, giving other
 /// tasks a chance to run.
 ///

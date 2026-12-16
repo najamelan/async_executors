@@ -12,7 +12,7 @@ use
 
 
 /// Indicate the executor can provide a threadpool for blocking operations.
-/// There is two methods of this trait. One of them requires boxing the closure
+/// There are two methods on this trait. One of them requires boxing the closure
 /// and the other is not object safe.
 //
 // Doesn't work with blanket.
@@ -29,7 +29,7 @@ pub trait SpawnBlocking<R> where R: Send + 'static
 
 
 	/// Runs the provided closure on a thread where blocking is acceptable. This part of the trait is
-	/// object safe but your closure must be boxed and you cannot have a return value.
+	/// object safe but your closure must be boxed.
 	//
 	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce() -> R + Send > ) -> BlockingHandle<R>;
 }

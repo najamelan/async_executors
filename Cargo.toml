@@ -1,11 +1,4 @@
 # Auto-generated from "Cargo.yml"
-[badges]
-[badges.maintenance]
-status = "actively-developed"
-
-[badges.travis-ci]
-repository = "najamelan/async_executors"
-
 [build-dependencies]
 rustc_version = "^0.4"
 
@@ -156,7 +149,7 @@ categories = ["asynchronous", "concurrency"]
 description = "Implements Spawn, SpawnLocal and SpawnHandle for commonly used executors."
 documentation = "https://docs.rs/async_executors"
 edition = "2024"
-exclude = ["examples", "tests", "TODO.md", "deny.toml", ".travis.yml", "CONTRIBUTING.md"]
+exclude = ["examples", "tests", "TODO.md", "deny.toml", "CONTRIBUTING.md"]
 keywords = ["async", "executor", "futures"]
 license = "Unlicense"
 name = "async_executors"

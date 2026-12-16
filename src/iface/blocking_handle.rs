@@ -35,7 +35,8 @@ impl<T> BlockingHandle<T>
 	}
 
 
-	/// Make a wrapper around [`async_global_executor::Task`].
+	/// Make a wrapper around the boxed [`Task`](async_global_executor::Task) returned by
+	/// [`async_global_executor::spawn_blocking`].
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
@@ -61,19 +62,19 @@ impl<T> BlockingHandle<T>
 //
 enum InnerBh<T>
 {
-	/// Wrapper around tokio BlockingHandle.
+	/// Wrapper around tokio JoinHandle.
 	//
 	#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 	//
 	Tokio( TokioJoinHandle<T> ),
 
-	/// Wrapper around AsyncStd BlockingHandle.
+	/// Wrapper around async-global-executor blocking task.
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
 	AsyncGlobal( BoxedFut<T> ),
 
-	/// Wrapper around AsyncStd BlockingHandle.
+	/// Wrapper around AsyncStd JoinHandle.
 	//
 	#[ cfg( feature = "async_std" ) ]
 	//
@@ -109,7 +110,7 @@ impl<T: 'static> Future for BlockingHandle<T>
 						panic!
 						(
 							"Task has been canceled or has panicked. \
-						Are you dropping the executor to early? Error: {}",
+						Are you dropping the executor too early? Error: {}",
 							e
 						)
 					}

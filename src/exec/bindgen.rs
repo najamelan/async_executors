@@ -8,7 +8,7 @@ use
 
 
 /// A type that implements [`Spawn`], [`LocalSpawn`], [`SpawnHandle`](crate::SpawnHandle) and [`LocalSpawnHandle`](crate::LocalSpawnHandle).
-/// Spawns on the _wasm-bingen-futures_ executor. The executor is global, eg. not self contained
+/// Spawns on the _wasm-bindgen-futures_ executor. The executor is global, ie. not self contained
 /// and zero sized.
 //
 #[ derive( Copy, Clone, Default ) ]

@@ -75,7 +75,7 @@ use
 /// Note that unwind safety is related to logic errors, not related to the memory safety issues that cannot happen
 /// in safe rust (memory safety, undefined behavior, unsoundness, data races, ...). See the relevant
 /// [catch_unwind RFC](https://github.com/rust-lang/rfcs/blob/master/text/1236-stabilize-catch-panic.md)
-/// and it's discussion threads for more info as well as the documentation of [`std::panic::UnwindSafe`].
+/// and its discussion threads for more info as well as the documentation of [`std::panic::UnwindSafe`].
 //
 #[ derive( Debug, Clone ) ]
 #[ cfg_attr( nightly, doc(cfg( feature = "tokio_tp" )) ) ]
@@ -392,7 +392,7 @@ impl crate::Timer for TokioTp
 //
 pub enum TokioTpErr
 {
-	/// The [`tokio::runtime::Builder`] returned an error when construting the [`Runtime`].
+	/// The [`tokio::runtime::Builder`] returned an error when constructing the [`Runtime`].
 	Builder( std::io::ErrorKind ),
 
 	/// There are other clones of the [`Runtime`], so we cannot shut it down.

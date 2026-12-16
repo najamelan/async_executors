@@ -27,12 +27,11 @@ enum Spawner
 /// use
 /// {
 ///    async_executors :: { TokioCt, LocalSpawnHandleExt } ,
-///    tokio           :: { runtime::Builder             } ,
 ///    std             :: { rc::Rc                       } ,
 /// };
 ///
-/// // If you need to configure tokio, you can use `tokio::runtimer::Builder`
-/// // to create your [`Runtime`] and then create the `TokioCt` from it.
+/// // If you need to configure tokio, you can use `tokio::runtime::Builder`
+/// // to create your `Runtime` and then create the `TokioCt` from it.
 ///
 /// let exec = TokioCt::new().expect( "create tokio runtime" );
 ///
@@ -71,7 +70,7 @@ enum Spawner
 /// Note that these are logic errors, not related to the class of problems that cannot happen
 /// in safe rust (memory safety, undefined behavior, unsoundness, data races, ...). See the relevant
 /// [catch_unwind RFC](https://github.com/rust-lang/rfcs/blob/master/text/1236-stabilize-catch-panic.md)
-/// and it's discussion threads for more info as well as the documentation of [`std::panic::UnwindSafe`]
+/// and its discussion threads for more info as well as the documentation of [`std::panic::UnwindSafe`]
 /// for more information.
 //
 #[ derive( Debug, Clone ) ]
@@ -364,7 +363,7 @@ impl<R: Send + 'static> crate::SpawnBlocking<R> for TokioCt
 //
 pub enum TokioCtErr
 {
-	/// The [`tokio::runtime::Builder`] returned an error when construting the [`Runtime`].
+	/// The [`tokio::runtime::Builder`] returned an error when constructing the [`Runtime`].
 	Builder( std::io::ErrorKind ),
 
 	/// There are other clones of the [`Runtime`], so we cannot shut it down.

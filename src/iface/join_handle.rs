@@ -104,7 +104,7 @@ enum InnerJh<T>
 		handle: TokioJoinHandle<T>, detached: bool
 	},
 
-	/// Wrapper around AsyncStd JoinHandle.
+	/// Wrapper around async-global-executor Task.
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
@@ -148,10 +148,6 @@ impl<T> JoinHandle<T>
 			//
 			InnerJh::Tokio { detached, .. } =>
 			{
-				// only other use of this is in Drop impl and we consume self here,
-				// so there cannot be any race as this does not sync things across threads,
-				// hence Relaxed ordering.
-				//
 				*detached = true;
 			}
 
@@ -202,7 +198,7 @@ impl<T: 'static> Future for JoinHandle<T>
 					{
 						panic!
 						(
-							"Task has been canceled or it has panicked. Are you dropping the executor to early? Error: {}",
+							"Task has been canceled or it has panicked. Are you dropping the executor too early? Error: {}",
 							e
 						);
 					}
@@ -243,8 +239,6 @@ impl<T: 'static> Future for JoinHandle<T>
 
 impl<T> Drop for JoinHandle<T>
 {
-	// see reasoning about Relaxed atomic in detach().
-	//
 	fn drop( &mut self )
 	{
 		match &mut self.inner

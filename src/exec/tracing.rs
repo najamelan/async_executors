@@ -92,7 +92,7 @@ impl<T, R> SpawnBlocking<R> for Instrumented<T> where T: SpawnBlocking<R>, R: Se
 
 
 	/// Runs the provided closure on a thread where blocking is acceptable. This part of the trait is
-	/// object safe but your closure must be boxed and you cannot have a return value.
+	/// object safe but your closure must be boxed.
 	//
 	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce() -> R + Send > ) -> BlockingHandle<R>
 	{
@@ -115,7 +115,7 @@ impl<T, R> SpawnBlocking<R> for WithDispatch<T> where T: SpawnBlocking<R>, R: Se
 
 
 	/// Runs the provided closure on a thread where blocking is acceptable. This part of the trait is
-	/// object safe but your closure must be boxed and you cannot have a return value.
+	/// object safe but your closure must be boxed.
 	//
 	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce() -> R + Send > ) -> BlockingHandle<R>
 	{

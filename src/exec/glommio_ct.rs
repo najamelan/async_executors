@@ -14,11 +14,11 @@ use
 /// You will probably need to augment your rlimit_memlock. See glommio documentation
 /// for details.
 ///
-/// This always has io_uring enabled and will pull in quite some dependencies including
-/// liburing from C.
+/// This always has io_uring enabled. It talks to io_uring through the pure Rust `io-uring` crate,
+/// so no C code is involved.
 ///
 /// Glommio has some specific behavior. It will always poll spawned tasks immediately,
-/// so a spawned task will pre-empt the currently running task until it's first await.
+/// so a spawned task will pre-empt the currently running task until its first await.
 ///
 /// When it comes to YieldNow, glommio does not yield unless the task has been running for
 /// some time. The glommio method is actually called `yield_if_needed`.

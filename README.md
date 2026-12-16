@@ -1,7 +1,7 @@
 # async_executors
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
-[![Build Status](https://api.travis-ci.org/najamelan/async_executors.svg?branch=master)](https://travis-ci.org/najamelan/async_executors)
+[![Build Status](https://github.com/najamelan/async_executors/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/najamelan/async_executors/actions/workflows/ci.yml)
 [![Docs](https://docs.rs/async_executors/badge.svg)](https://docs.rs/async_executors)
 [![crates.io](https://img.shields.io/crates/v/async_executors.svg)](https://crates.io/crates/async_executors)
 

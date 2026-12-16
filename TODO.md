@@ -18,11 +18,6 @@
 - wrapping the executors of the futures library would make it easier to interop with TokioCt if they were wrapped and we put block_on on the wrapper for consistent api. For running entire test suits on different executors for example. That is because with tokio ct you have to call block_on.
 
 
-# Wrap up
-
-- CI - fix windows wasm testing
-
-
 ## Consistent behavior:
 
 The anwser to each point here needs to be the same for all supported executors and the ones from the futures library.

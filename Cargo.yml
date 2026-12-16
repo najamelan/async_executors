@@ -37,7 +37,7 @@ package:
   categories    : [ asynchronous, concurrency ]
   license       : Unlicense
   edition       : '2024'
-  exclude       : [ examples, tests, TODO.md, deny.toml, .travis.yml, CONTRIBUTING.md ]
+  exclude       : [ examples, tests, TODO.md, deny.toml, CONTRIBUTING.md ]
 
   metadata:
     docs:
@@ -139,12 +139,6 @@ features:
   # only used internally, don't use
   #
   notwasm: []
-
-
-badges:
-
-  maintenance : { status     : actively-developed        }
-  travis-ci   : { repository : najamelan/async_executors }
 
 
 dependencies:
