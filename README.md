@@ -68,7 +68,7 @@ The only hard dependencies are `futures-task` and `futures-util`. The rest are t
 This crate has a lot of features. Lets go over them:
 
 ### General features
-- `tracing`: when enabled, all traits are re-implemented for [`tracing-futures::Instrumented`] and [`tracing-futures::WithDispatch`].
+- `tracing`: when enabled, all traits are re-implemented for [`tracing-futures::Instrumented`](https://docs.rs/tracing-futures/latest/tracing_futures/struct.Instrumented.html) and [`tracing-futures::WithDispatch`](https://docs.rs/tracing-futures/latest/tracing_futures/struct.WithDispatch.html).
 - `timer`  : Turns on the _futures-timer_ crate. This enables executors to async sleep. On _tokio_, alternatively you can enable `tokio_timer` to enable the tokio native timer. _async_std_, when not on wasm, provides a timer without needing this feature.
 
 ### Executor specific:
