@@ -1,20 +1,14 @@
-#[ allow( unused_imports ) ] // some imports are conditional on features
-//
-use
-{
-	futures_util :: { future::{ AbortHandle, Aborted, RemoteHandle }, ready                                     } ,
-	std          :: { future::Future, pin::Pin, sync::atomic::{ AtomicBool, Ordering }, task::{ Context, Poll } } ,
-	super        :: { *                                                                                         } ,
-};
+use std::{ pin::Pin, task::{ Context, Poll } };
 
 
-#[ cfg( feature = "async_global" ) ]
-//
-type BoxedFut<T> = Pin<Box< dyn Future<Output = T> + Send >>;
+#[ cfg( feature = "async_std" ) ] use async_std_crate::task::JoinHandle as AsyncStdJoinHandle;
+#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ] use tokio::task::JoinHandle as TokioJoinHandle;
+#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ] use std::task::ready;
+#[ cfg( feature = "async_global" ) ] type BoxedFut<T> = Pin<Box< dyn Future<Output = T> + Send >>;
 
 
 /// A framework agnostic BlockingHandle type. This is returned by [`SpawnBlocking`](crate::SpawnBlocking).
-/// Await this handle for the output of the task. As opposed to a [`JoinHandle`], you can't cancel a blocking
+/// Await this handle for the output of the task. As opposed to a [`JoinHandle`](crate::JoinHandle), you can't cancel a blocking
 /// task once it has started running. If you drop this after the task starts running, it will just detach
 /// and let the task run in the background.
 //

@@ -15,11 +15,6 @@ pub use timer              :: * ;
 pub use yield_now          :: * ;
 
 
-#[ cfg( feature = "async_global" ) ] use async_global_executor::{ Task as AsyncGlobalTask };
-#[ cfg( feature = "async_std" ) ] use async_std_crate::{ task::JoinHandle as AsyncStdJoinHandle };
-#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ] use tokio::{ task::JoinHandle as TokioJoinHandle };
-
-
 /// Trait indicating that tokio IO can be used with the executor that
 /// implements it. Currently this can be enabled through features on [`TokioCt`](crate::TokioCt),
 /// [`TokioTp`](crate::TokioTp), [`AsyncGlobal`](crate::AsyncGlobal) and [`AsyncStd`](crate::AsyncStd).

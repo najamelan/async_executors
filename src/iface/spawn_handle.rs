@@ -1,12 +1,9 @@
-#[ allow( unused_imports ) ]
-//
 use
 {
-	blanket      :: { blanket                                                             } ,
-	crate        :: { JoinHandle                                                          } ,
-	futures_task :: { FutureObj, SpawnError                                               } ,
-	futures_util :: { future::{ abortable, FutureExt }, task::SpawnExt                    } ,
-	std          :: { future::Future, pin::Pin, rc::Rc, sync::{ atomic::AtomicBool, Arc } } ,
+	blanket              :: { blanket               } ,
+	crate                :: { JoinHandle            } ,
+	futures_task         :: { FutureObj, SpawnError } ,
+	futures_util::future :: { FutureExt             } ,
 };
 
 

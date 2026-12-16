@@ -1,11 +1,15 @@
-#[ allow( unused_imports ) ] // some imports are conditional on features
-//
 use
 {
-	futures_util :: { future::{ AbortHandle, Aborted, RemoteHandle }, ready                                     } ,
-	std          :: { future::Future, pin::Pin, sync::atomic::{ AtomicBool, Ordering }, task::{ Context, Poll } } ,
-	super        :: { *                                                                                         } ,
+	futures_util::future :: { RemoteHandle                      } ,
+	std                  :: { pin::Pin, task::{ Context, Poll } } ,
 };
+
+
+#[ cfg( feature = "async_global" ) ] use async_global_executor::Task as AsyncGlobalTask;
+#[ cfg( feature = "async_std"    ) ] use async_std_crate::task::JoinHandle as AsyncStdJoinHandle;
+#[ cfg( feature = "async_std" ) ] use futures_util::future::{ AbortHandle, Aborted };
+#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct"                        )) ] use tokio::task::JoinHandle as TokioJoinHandle;
+#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct", feature = "async_std" )) ] use std::task::ready;
 
 
 /// A framework agnostic JoinHandle type. Cancels the future on dropping the handle.
