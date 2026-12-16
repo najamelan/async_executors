@@ -8,7 +8,7 @@ use
 };
 
 
-/// Single threaded [glommio](https://docs.rs/glommio) executor. This executor works
+/// Single threaded [glommio](https://docs.rs/glommio-ng) executor. This executor works
 /// on Linux 5.8+ only.
 ///
 /// You will probably need to augment your rlimit_memlock. See glommio documentation

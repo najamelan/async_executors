@@ -42,14 +42,14 @@ With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
 ```yaml
 dependencies:
 
-   async_executors: ^0.7
+   async_executors: ^0.8
 ```
 
 With Cargo.toml
 ```toml
 [dependencies]
 
-    async_executors = "0.7"
+    async_executors = "0.8"
 ```
 
 ### Upgrade
@@ -77,7 +77,7 @@ This crate has a lot of features. Lets go over them:
 - `async_global_tokio`: Makes sure a tokio reactor is running for tasks spawned on [`AsyncGlobal`]. [`AsyncGlobal`] will implement the [`TokioIo`] trait.
 - `async_std`         : Turns on the executor from the [_async-std_](https://docs.rs/async-std) crate. Supports Wasm and `!Send` tasks.
 - `async_std_tokio`   : Makes sure a tokio reactor is running for tasks spawned on [`AsyncStd`]. [`AsyncStd`] will implement the [`TokioIo`] trait.
-- `glommio`           : Turns on the executor from the [_glommio_](https://docs.rs/glommio) crate. Single threaded, Linux 5.8+ only. Supports `!Send` tasks.
+- `glommio`           : Turns on the executor from the [_glommio-ng_](https://docs.rs/glommio-ng) crate (a maintained fork of _glommio_). Single threaded, Linux 5.8+ only. Supports `!Send` tasks.
 - `tokio_ct`          : Tokio Current thread, enables a single threaded runtime from the [_tokio_](https://docs.rs/tokio) crate. Supports `!Send` tasks.
 - `tokio_tp`          : Tokio threadpool, enables a threadpool runtime from the [_tokio_](https://docs.rs/tokio) crate.
 - `tokio_timer`       : Will enable the `time` feature on _tokio_ and call `enable_time()` on any tokio runtimes you create. For tokio runtimes, this takes precedence over the `timer` feature.

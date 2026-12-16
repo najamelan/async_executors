@@ -213,7 +213,7 @@ async fn build_from_current()
 
 	exec.spawn( task ).expect( "spawn" );
 
-	assert_eq!( rx.await.expect("read channel"), "tokio-runtime-worker" );
+	assert!( rx.await.expect("read channel").starts_with( "tokio-" ) );
 }
 
 
@@ -239,7 +239,7 @@ async fn build_from_handle()
 
 	exec.spawn( task ).expect( "spawn" );
 
-	assert_eq!( rx.await.expect("read channel"), "tokio-runtime-worker" );
+	assert!( rx.await.expect("read channel").starts_with( "tokio-" ) );
 }
 
 

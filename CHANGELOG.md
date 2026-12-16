@@ -3,7 +3,21 @@
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/najamelan/async_executors/compare/0.7.0...dev
+[Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
+
+
+## [0.8.0] - 2026-12-16
+
+[0.8.0]: https://github.com/najamelan/async_executors/compare/0.7.0..0.8.0
+
+### Updated
+
+  - **BREAKING**: the `glommio` feature now uses [glommio-ng](https://crates.io/crates/glommio-ng) v0.12
+    instead of glommio. glommio has had no release since 0.9.0 and no longer compiles with recent glibc.
+    glommio-ng is a maintained fork with no C code (it uses the pure-Rust `io-uring` crate). Types like
+    `LocalExecutorBuilder` must now come from `glommio_ng`. It requires Rust 1.92.
+  - async-global-executor to v3
+  - blanket to v0.4
 
 
 ## [0.7.0] - 2023-07-22
