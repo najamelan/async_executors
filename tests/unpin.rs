@@ -9,8 +9,8 @@ mod common;
 
 use
 {
-	common      :: { *             } ,
-	std::marker :: { PhantomPinned } ,
+	common      :: *             ,
+	std::marker :: PhantomPinned ,
 };
 
 
@@ -41,7 +41,7 @@ fn unpin_handle()
 
 	let t = block_on( join_handle );
 
-	assert_eq!( Boon( PhantomPinned ), t );
+	assert_eq!( Boon(PhantomPinned), t );
 }
 
 
@@ -63,5 +63,5 @@ fn unpin_handle_async_std()
 
 	let t = AsyncStd::block_on( join_handle );
 
-	assert_eq!( Boon( PhantomPinned ), t );
+	assert_eq!( Boon(PhantomPinned), t );
 }

@@ -391,11 +391,23 @@ impl fmt::Display for TokioCtErr
 
 		match self
 		{
-			Builder(source) =>
-				write!( f, "tokio::runtime::Builder returned an error: {source}" ),
-			Cloned(_) => write!( f, "The TokioCt executor was cloned. Only the last copy can shut it down." ),
-			Handle(_) => write!( f, "The TokioCt was created from tokio::runtime::Handle. Only an owned executor (created from `Runtime`) can be shut down." ),
-			NoRuntime => write!( f, "Call to tokio::Handle::try_current failed, generally because no entered runtime is active." ),
+			Builder( source ) => write!( f, "tokio::runtime::Builder returned an error: {source}"                   ) ,
+			Cloned ( _      ) => write!( f, "The TokioCt executor was cloned. Only the last copy can shut it down." ) ,
+
+			Handle ( _      ) =>
+			{
+				write!
+				(
+					f,
+					"The TokioCt was created from tokio::runtime::Handle. Only an owned executor (created from `Runtime`) can be shut down."
+				)
+			}
+
+			NoRuntime =>
+			{
+				write!( f, "Call to tokio::Handle::try_current failed, generally because no entered runtime is active." )
+			}
+
 			WrongFlavour => write!( f, "Can't create TokioCt from a multithreaded `Runtime`." )
 		}
 	}

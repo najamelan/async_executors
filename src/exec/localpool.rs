@@ -34,7 +34,7 @@ impl<Out: 'static> LocalSpawnHandle<Out> for LocalSpawner
 
 
 #[ cfg( feature = "timer" ) ]
-#[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "localpool"    ))) ) ]
+#[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "localpool" ))) ) ]
 //
 impl crate::Timer for LocalSpawner
 {
