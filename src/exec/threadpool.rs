@@ -24,7 +24,7 @@ impl crate::YieldNow for ThreadPool {}
 
 
 #[ cfg( feature = "timer" ) ]
-#[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "async_global" ))) ) ]
+#[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "threadpool"   ))) ) ]
 //
 impl crate::Timer for ThreadPool
 {

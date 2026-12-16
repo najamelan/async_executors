@@ -294,7 +294,7 @@ impl TokioTp
 
 
 #[ cfg( feature = "tokio_io" ) ]
-#[ cfg_attr( nightly, doc(cfg( feature = "tokio_io" )) ) ]
+#[ cfg_attr( nightly, doc(cfg(all( feature = "tokio_io", feature = "tokio_tp" ))) ) ]
 //
 impl crate::TokioIo for TokioTp {}
 

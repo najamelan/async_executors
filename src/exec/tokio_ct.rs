@@ -327,7 +327,7 @@ impl crate::Timer for TokioCt
 
 
 #[ cfg( feature = "tokio_io" ) ]
-#[ cfg_attr( nightly, doc(cfg( feature = "tokio_io" )) ) ]
+#[ cfg_attr( nightly, doc(cfg(all( feature = "tokio_io", feature = "tokio_ct" ))) ) ]
 //
 impl crate::TokioIo for TokioCt {}
 
