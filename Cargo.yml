@@ -9,6 +9,7 @@ package:
   # - Update CHANGELOG.md.
   # - Update version numbers in Cargo.yml, Cargo.toml, install section of readme.
   #
+  # - `caf` (format with the structural rustfmt fork, see CONTRIBUTING.md) and review the diff.
   # - `touch **.rs && cargo clippy --tests --examples --benches --all-features`
   # - `cargo update`
   # - `cargo outdated --root-deps-only`

@@ -25,6 +25,17 @@
     `async_global_executor::Task` directly instead of a boxed future, saving an allocation.
   - blanket to v0.4
 
+### Fixed
+
+  - Documentation: `TokioCt::block_on` and `TryFrom<Handle> for TokioCt` now warn that IO and timers don't work
+    when the executor was created from a `Handle`, which is how tokio's `Handle::block_on` behaves on a current
+    thread runtime. The docs show the alternatives.
+  - Documentation: the docs.rs feature labels for `Timer` on `LocalSpawner` and `ThreadPool` claimed they need
+    `async_global` instead of `localpool` and `threadpool`. The `TokioIo` impls on the tokio executors now also
+    name the executor feature.
+  - Documentation: outdated and wrong statements, eg. `SpawnBlocking::spawn_blocking_dyn` does have a return value,
+    and broken links to `tracing-futures` in the readme.
+
 
 ## [0.7.0] - 2023-07-22
 
