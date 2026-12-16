@@ -36,7 +36,7 @@ package:
   keywords      : [ async, executor, futures  ]
   categories    : [ asynchronous, concurrency ]
   license       : Unlicense
-  edition       : '2021'
+  edition       : '2024'
   exclude       : [ examples, tests, TODO.md, deny.toml, .travis.yml, CONTRIBUTING.md ]
 
   metadata:

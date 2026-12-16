@@ -146,7 +146,7 @@ impl<T> JoinHandle<T>
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerJh::Tokio { ref mut detached, .. } =>
+			InnerJh::Tokio { detached, .. } =>
 			{
 				// only other use of this is in Drop impl and we consume self here,
 				// so there cannot be any race as this does not sync things across threads,
@@ -166,7 +166,7 @@ impl<T> JoinHandle<T>
 
 			#[ cfg( feature = "async_std" ) ]
 			//
-			InnerJh::AsyncStd { ref mut detached, .. } =>
+			InnerJh::AsyncStd { detached, .. } =>
 			{
 				*detached = true;
 			}
@@ -227,7 +227,7 @@ impl<T: 'static> Future for JoinHandle<T>
 				Pin::new( task.as_mut().unwrap() ).poll(cx)
 			}
 
-			InnerJh::RemoteHandle { ref mut handle } =>
+			InnerJh::RemoteHandle { handle } =>
 			{
 				Pin::new( handle )
 

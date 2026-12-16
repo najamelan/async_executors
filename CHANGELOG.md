@@ -16,6 +16,7 @@
     instead of glommio. glommio has had no release since 0.9.0 and no longer compiles with recent glibc.
     glommio-ng is a maintained fork with no C code (it uses the pure-Rust `io-uring` crate). Types like
     `LocalExecutorBuilder` must now come from `glommio_ng`. It requires Rust 1.92.
+  - Rust edition 2024. This requires Rust 1.85.
   - async-global-executor to v3
   - blanket to v0.4
 

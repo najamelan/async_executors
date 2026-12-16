@@ -35,7 +35,7 @@ impl AsyncGlobal
 	#[ cfg(not( target_os = "unknown" )) ]
 	#[ cfg_attr( nightly, doc(cfg(not( target_os = "unknown" ))) ) ]
 	//
-	pub fn block_on<F: std::future::Future>( future: F ) -> F::Output
+	pub fn block_on<F: Future>( future: F ) -> F::Output
 	{
 		async_global::block_on( future )
 	}
