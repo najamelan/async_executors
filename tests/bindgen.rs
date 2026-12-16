@@ -34,6 +34,7 @@ use
 	wasm_bindgen_test :: { *                        } ,
 };
 
+
 wasm_bindgen_test_configure!( run_in_browser );
 
 
@@ -43,10 +44,11 @@ wasm_bindgen_test_configure!( run_in_browser );
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment( 4, exec, tx );
+
 
 	let fut = async move
 	{
@@ -55,8 +57,10 @@ fn spawn()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `&impl Spawn`
@@ -65,10 +69,11 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_ref( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -77,8 +82,10 @@ fn spawn_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `impl Spawn`
@@ -87,11 +94,13 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
-	#[allow(clippy::needless_borrow)]
+	#[ allow( clippy::needless_borrow ) ]
+	//
 	increment( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -100,8 +109,10 @@ fn spawn_with_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `impl Spawn + Clone`
@@ -110,10 +121,11 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_clone( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -122,8 +134,10 @@ fn spawn_clone_with_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Arc<Bindgen> to a function that takes exec: `impl Spawn`.
@@ -133,10 +147,11 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_arc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment( 4, Arc::new(exec), tx );
+
 
 	let fut = async move
 	{
@@ -145,8 +160,10 @@ fn spawn_clone_with_arc()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Bindgen to a function that takes exec: `impl SpawnHandle`
@@ -157,6 +174,7 @@ fn spawn_handle()
 {
 	let exec = Bindgen;
 
+
 	let fut = async move
 	{
 		let result = increment_spawn_handle( 4, exec ).await;
@@ -164,8 +182,10 @@ fn spawn_handle()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass an Arc<Bindgen> to a function that takes exec: `impl SpawnHandle`
@@ -176,6 +196,7 @@ fn spawn_handle_arc()
 {
 	let exec = Bindgen;
 
+
 	let fut = async move
 	{
 		let result = increment_spawn_handle( 4, Arc::new(exec) ).await;
@@ -183,8 +204,10 @@ fn spawn_handle_arc()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn( fut ).expect( "spawn future" );
+
+	exec.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `&dyn SpawnHandle`
@@ -195,6 +218,7 @@ fn spawn_handle_os()
 {
 	let exec = Bindgen;
 
+
 	let fut = async move
 	{
 		let result = increment_spawn_handle_os( 4, &exec ).await;
@@ -202,24 +226,24 @@ fn spawn_handle_os()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
 
 
+
 //----------------------Local
-
-
-
 // pass a Bindgen to a function that takes exec: `impl Spawn`
 //
 #[ wasm_bindgen_test ]
 //
 fn spawn_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_local( 4, exec, tx );
+
 
 	let fut = async move
 	{
@@ -228,8 +252,10 @@ fn spawn_local()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `&impl Spawn`
@@ -238,10 +264,11 @@ fn spawn_local()
 //
 fn spawn_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_ref_local( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -250,8 +277,10 @@ fn spawn_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `impl Spawn`
@@ -260,11 +289,13 @@ fn spawn_ref_local()
 //
 fn spawn_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
-	#[allow(clippy::needless_borrow)]
+	#[ allow( clippy::needless_borrow ) ]
+	//
 	increment_local( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -273,8 +304,10 @@ fn spawn_with_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `impl Spawn + Clone`
@@ -283,10 +316,11 @@ fn spawn_with_ref_local()
 //
 fn spawn_clone_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_clone_local( 4, &exec, tx );
+
 
 	let fut = async move
 	{
@@ -295,8 +329,10 @@ fn spawn_clone_with_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Arc<Bindgen> to a function that takes exec: `impl Spawn`.
@@ -306,10 +342,11 @@ fn spawn_clone_with_ref_local()
 //
 fn spawn_clone_with_arc_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = Bindgen;
 
 	increment_local( 4, Arc::new(exec), tx );
+
 
 	let fut = async move
 	{
@@ -318,8 +355,10 @@ fn spawn_clone_with_arc_local()
 		assert_eq!( 5u8, result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Bindgen to a function that takes exec: `impl SpawnHandle`
@@ -330,6 +369,7 @@ fn spawn_handle_local()
 {
 	let exec = Bindgen;
 
+
 	let fut = async move
 	{
 		let result = increment_spawn_handle_local( 4, exec ).await;
@@ -337,8 +377,10 @@ fn spawn_handle_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass an Arc<Bindgen> to a function that takes exec: `impl SpawnHandle`
@@ -357,8 +399,10 @@ fn spawn_handle_arc_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &Bindgen to a function that takes exec: `&dyn SpawnHandle`
@@ -369,6 +413,7 @@ fn spawn_handle_os_local()
 {
 	let exec = Bindgen;
 
+
 	let fut = async move
 	{
 		let result = increment_spawn_handle_local_os( 4, &exec ).await;
@@ -376,7 +421,8 @@ fn spawn_handle_os_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	exec.spawn_local( fut ).expect( "spawn future" );
+
+	exec.spawn_local(fut).expect( "spawn future" );
 }
 
 
@@ -387,11 +433,13 @@ fn spawn_handle_os_local()
 //
 fn yield_run_subtask_first()
 {
-	let task = async{ try_yield_now( Bindgen ).await.expect( "yield_now" ); };
+	let task = async
+	{
+		try_yield_now( Bindgen ).await.expect( "yield_now" );
+	};
 
 	Bindgen.spawn_local( task ).expect( "spawn" );
 }
-
 
 
 // pass a Bindgen to a function that requires a YieldNow.
@@ -400,57 +448,51 @@ fn yield_run_subtask_first()
 //
 fn yield_run_subtask_last()
 {
-	let task = async{ without_yield_now( Bindgen ).await.expect( "yield_now" ); };
+	let task = async
+	{
+		without_yield_now( Bindgen ).await.expect( "yield_now" );
+	};
 
 	Bindgen.spawn_local( task ).expect( "spawn" );
 }
 
 
-
-
 // pass an Bindgen to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn timer_should_wake_local()
 {
-	Bindgen.spawn_local( timer_should_wake_up_local( Bindgen ) ).expect( "spawn" );
+	Bindgen.spawn_local( timer_should_wake_up_local(Bindgen) ).expect( "spawn" );
 }
-
 
 
 // Verify timeout future.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn run_timeout()
 {
-	Bindgen.spawn_local( timeout( Bindgen ) ).expect( "spawn" );
+	Bindgen.spawn_local( timeout(Bindgen) ).expect( "spawn" );
 }
-
 
 
 // Verify timeout future.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn run_dont_timeout()
 {
-	Bindgen.spawn_local( dont_timeout( Bindgen ) ).expect( "spawn" );
+	Bindgen.spawn_local( dont_timeout(Bindgen) ).expect( "spawn" );
 }
-
 
 
 // Verify Bindgen does not implement Timer when feature is not enabled.
 //
 #[ cfg(not( feature = "timer" )) ]
-//
 #[ test ]
 //
 fn no_feature_no_timer()

@@ -1,10 +1,10 @@
 use
 {
-	crate         :: { LocalSpawnHandle, SpawnHandle, JoinHandle, YieldNow     } ,
-	std           :: { future::Future, rc::Rc                                  } ,
-	futures_task  :: { FutureObj, LocalSpawn,  Spawn, SpawnError               } ,
-	futures_util  :: { FutureExt, task::LocalSpawnExt, future::LocalFutureObj  } ,
-	glommio_crate :: { LocalExecutor, LocalExecutorBuilder, GlommioError       } ,
+	crate         :: { JoinHandle, LocalSpawnHandle, SpawnHandle, YieldNow    } ,
+	futures_task  :: { FutureObj, LocalSpawn, Spawn, SpawnError               } ,
+	futures_util  :: { future::LocalFutureObj, task::LocalSpawnExt, FutureExt } ,
+	glommio_crate :: { GlommioError, LocalExecutor, LocalExecutorBuilder      } ,
+	std           :: { future::Future, rc::Rc                                 } ,
 };
 
 
@@ -27,14 +27,14 @@ use
 ///
 /// Calling spawn from outside [`block_on`](GlommioCt::block_on) will panic.
 //
-#[ derive(Debug, Clone) ]
-//
+#[ derive( Debug, Clone ) ]
 #[ cfg_attr( nightly, doc(cfg( feature = "glommio" )) ) ]
 //
 pub struct GlommioCt
 {
 	exec: Rc<LocalExecutor>,
 }
+
 
 
 impl GlommioCt
@@ -45,9 +45,8 @@ impl GlommioCt
 	{
 		let exec = Rc::new( builder.make()? );
 
-		Ok( Self{ exec } )
+		Ok( Self { exec } )
 	}
-
 
 
 	/// Runs the executor until the given future completes.
@@ -67,17 +66,15 @@ impl LocalSpawn for GlommioCt
 	fn spawn_local_obj( &self, future: LocalFutureObj<'static, ()> ) -> Result<(), SpawnError>
 	{
 		glommio_crate::spawn_local( future ).detach();
+
 		Ok(())
 	}
 }
 
 
-
 impl<Out: 'static> LocalSpawnHandle<Out> for GlommioCt
 {
-	fn spawn_handle_local_obj( &self, future: LocalFutureObj<'static, Out> )
-
-		-> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_local_obj( &self, future: LocalFutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let (remote, handle) = future.remote_handle();
 
@@ -86,7 +83,6 @@ impl<Out: 'static> LocalSpawnHandle<Out> for GlommioCt
 		Ok( JoinHandle::remote_handle(handle) )
 	}
 }
-
 
 
 impl Spawn for GlommioCt
@@ -98,10 +94,9 @@ impl Spawn for GlommioCt
 }
 
 
-
 impl<Out: Send + 'static> SpawnHandle<Out> for GlommioCt
 {
-	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let (remote, handle) = future.remote_handle();
 
@@ -112,16 +107,16 @@ impl<Out: Send + 'static> SpawnHandle<Out> for GlommioCt
 }
 
 
-
 #[ cfg( feature = "timer" ) ]
 //
 impl crate::Timer for GlommioCt
 {
 	fn sleep( &self, dur: std::time::Duration ) -> futures_core::future::BoxFuture<'static, ()>
 	{
-		futures_timer::Delay::new( dur ).boxed()
+		futures_timer::Delay::new(dur).boxed()
 	}
 }
+
 
 
 impl YieldNow for GlommioCt
@@ -134,25 +129,26 @@ impl YieldNow for GlommioCt
 		//
 		if glommio_crate::executor().need_preempt()
 		{
-			crate::YieldNowFut{ done: false }
+			crate::YieldNowFut { done: false }
 		}
 
 		else
 		{
 			// This will return Ready immediately.
 			//
-			crate::YieldNowFut{ done: true }
+			crate::YieldNowFut { done: true }
 		}
 	}
 }
 
 
 
-#[ cfg(test) ]
+#[ cfg( test ) ]
 //
 mod tests
 {
 	use super::*;
+
 
 	// It's important that this is not Send, as we allow spawning !Send futures on it.
 	//

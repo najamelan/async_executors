@@ -1,17 +1,16 @@
-#[ allow(unused_imports) ] // some imports are conditional on features
+#[ allow( unused_imports ) ] // some imports are conditional on features
 //
 use
 {
-	std         :: { future::Future, sync::atomic::{ AtomicBool, Ordering } } ,
-	std         :: { task::{ Poll, Context }, pin::Pin                      } ,
-	futures_util:: { future::{ AbortHandle, Aborted, RemoteHandle }, ready  } ,
-	super       :: *,
+	futures_util :: { future::{ AbortHandle, Aborted, RemoteHandle }, ready                                     } ,
+	std          :: { future::Future, pin::Pin, sync::atomic::{ AtomicBool, Ordering }, task::{ Context, Poll } } ,
+	super        :: { *                                                                                         } ,
 };
 
 
 #[ cfg( feature = "async_global" ) ]
 //
-type BoxedFut<T> = Pin<Box< dyn Future<Output=T> + Send >>;
+type BoxedFut<T> = Pin<Box< dyn Future<Output = T> + Send >>;
 
 
 /// A framework agnostic BlockingHandle type. This is returned by [`SpawnBlocking`](crate::SpawnBlocking).
@@ -58,7 +57,7 @@ impl<T> BlockingHandle<T>
 
 
 
-#[ allow(dead_code) ]
+#[ allow( dead_code ) ]
 //
 enum InnerBh<T>
 {
@@ -83,7 +82,7 @@ enum InnerBh<T>
 	// Since the other variants are behind feature flags, the generic won't be
 	// used if we don't include this.
 	//
-	Phantom( std::marker::PhantomData< fn()->T > ),
+	Phantom( std::marker::PhantomData<fn() -> T> ),
 }
 
 
@@ -92,27 +91,34 @@ impl<T: 'static> Future for BlockingHandle<T>
 {
 	type Output = T;
 
+
 	fn poll( self: Pin<&mut Self>, _cx: &mut Context<'_> ) -> Poll<Self::Output>
 	{
 		match &mut self.get_mut().0
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerBh::Tokio(handle) =>
+			InnerBh::Tokio( handle ) =>
 			{
-				match ready!( Pin::new( handle ).poll( _cx ) )
+				match ready!( Pin::new(handle).poll(_cx) )
 				{
-					Ok(t)  => Poll::Ready( t ),
+					Ok(t) => Poll::Ready(t),
 
-					Err(e) => panic!( "Task has been canceled or has panicked. \
-						Are you dropping the executor to early? Error: {}", e ),
+					Err(e) =>
+					{
+						panic!
+						(
+							"Task has been canceled or has panicked. \
+						Are you dropping the executor to early? Error: {}",
+							e
+						)
+					}
 				}
 			}
 
-			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll( _cx ) ,
-			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll( _cx ) ,
-
-			InnerBh::Phantom(_) => unreachable!(),
+			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll(_cx) ,
+			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll(_cx) ,
+			InnerBh::Phantom(_) => unreachable!()                                                               ,
 		}
 	}
 }
@@ -121,7 +127,7 @@ impl<T: 'static> Future for BlockingHandle<T>
 
 impl<T> std::fmt::Debug for InnerBh<T>
 {
-	fn fmt( &self,	f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
+	fn fmt( &self, f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
 	{
 		write!( f, "InnerBh" )
 	}

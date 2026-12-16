@@ -7,31 +7,34 @@
 //
 use
 {
-	async_executors :: { TokioCt, SpawnHandle, SpawnHandleExt, YieldNow          } ,
-	std             :: { sync::{ atomic::{ AtomicBool, Ordering::SeqCst }, Arc } } ,
+	async_executors :: { SpawnHandle, SpawnHandleExt, TokioCt, YieldNow } ,
+	std::sync       :: { atomic::{ AtomicBool, Ordering::SeqCst }, Arc  } ,
 };
 
 
 pub type DynResult<T> = Result< T, Box<dyn std::error::Error + Send + Sync> >;
 
 
-
 // Use same exec to run this function as you pass in.
 //
 pub async fn lib_function( exec: impl SpawnHandle<()> + YieldNow ) -> DynResult<()>
 {
-	let flag  = Arc::new( AtomicBool::new( false ) );
+	let flag  = Arc::new( AtomicBool::new(false) );
 	let flag2 = flag.clone();
+
 
 	let task = async move
 	{
 		flag2.store( true, SeqCst );
+
 		println!( "I am subtask" );
 	};
+
 
 	let handle = exec.spawn_handle( task )?;
 
 	println!( "I am yielding" );
+
 	exec.yield_now().await;
 
 	// by now task should have run because of the yield_now.
@@ -49,5 +52,5 @@ fn main() -> DynResult<()>
 {
 	let exec = TokioCt::new().expect( "create tokio threadpool" );
 
-	exec.block_on( lib_function( &exec ) )
+	exec.block_on( lib_function(&exec) )
 }

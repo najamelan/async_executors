@@ -1,4 +1,5 @@
 #![ cfg(all( feature = "async_global", not(target_os = "unknown") )) ]
+
 //
 // Tested:
 //
@@ -38,8 +39,8 @@ use
 {
 	common        :: { *                        } ,
 	futures       :: { channel::mpsc, StreamExt } ,
-	std           :: { time::Duration           } ,
 	futures_timer :: { Delay                    } ,
+	std::time     :: { Duration                 } ,
 };
 
 
@@ -49,7 +50,7 @@ use
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncGlobal;
 
 	increment( 4, exec, tx );
@@ -66,7 +67,7 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncGlobal;
 
 	increment_ref( 4, &exec, tx );
@@ -83,10 +84,11 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncGlobal;
 
-	#[allow(clippy::needless_borrow)]
+	#[ allow( clippy::needless_borrow ) ]
+	//
 	increment( 4, &exec, tx );
 
 	let result = AsyncGlobal::block_on( rx.next() ).expect( "Some" );
@@ -101,7 +103,7 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncGlobal;
 
 	increment_clone( 4, &exec, tx );
@@ -119,7 +121,7 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_arc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncGlobal;
 
 	increment( 4, Arc::new(exec), tx );
@@ -137,7 +139,7 @@ fn spawn_clone_with_arc()
 fn spawn_handle()
 {
 	let exec   = AsyncGlobal;
-	let result = AsyncGlobal::block_on( increment_spawn_handle( 4, exec ) );
+	let result = AsyncGlobal::block_on( increment_spawn_handle(4, exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -150,7 +152,7 @@ fn spawn_handle()
 fn spawn_handle_arc()
 {
 	let exec   = AsyncGlobal;
-	let result = AsyncGlobal::block_on( increment_spawn_handle( 4, Arc::new(exec) ) );
+	let result = AsyncGlobal::block_on( increment_spawn_handle(4, Arc::new(exec)) );
 
 	assert_eq!( 5u8, result );
 }
@@ -163,7 +165,7 @@ fn spawn_handle_arc()
 fn spawn_handle_os()
 {
 	let exec   = AsyncGlobal;
-	let result = AsyncGlobal::block_on( increment_spawn_handle_os( 4, &exec ) );
+	let result = AsyncGlobal::block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -171,8 +173,9 @@ fn spawn_handle_os()
 
 struct DropNotify
 {
-	tx: Option<oneshot::Sender<()>>,
+	tx: Option< oneshot::Sender<()> >,
 }
+
 
 impl Drop for DropNotify
 {
@@ -183,6 +186,7 @@ impl Drop for DropNotify
 }
 
 
+
 // Joinhandle::drop aborts the task.
 // Make sure that a task that is currently waiting for it's waker to be woken up
 // get's dropped when JoinHandle is dropped.
@@ -191,19 +195,22 @@ impl Drop for DropNotify
 //
 fn join_handle_abort()
 {
-	let exec      = AsyncGlobal;
-	let (tx , rx) = oneshot::channel::<()>();
+	let exec     = AsyncGlobal;
+	let (tx, rx) = oneshot::channel::<()>();
+
 
 	let join_handle = exec.spawn_handle( async move
 	{
-		let _notify = DropNotify{ tx: Some(tx) };
+		let _notify = DropNotify { tx: Some(tx) };
 
 		// This will never end.
 		//
-		#[allow(clippy::let_unit_value)]
+		#[ allow( clippy::let_unit_value ) ]
+		//
 		let () = std::future::pending().await;
 
 	}).expect( "spawn task" );
+
 
 	AsyncGlobal::block_on( async move
 	{
@@ -220,15 +227,17 @@ fn join_handle_abort()
 }
 
 
+
 // Joinhandle::detach does not aborts the task.
 //
 #[ test ]
 //
 fn join_handle_detach()
 {
-	let exec              = AsyncGlobal;
-	let (out_tx , out_rx) = oneshot::channel::<()>();
-	let (in_tx  , in_rx ) = oneshot::channel::<()>();
+	let exec             = AsyncGlobal;
+	let (out_tx, out_rx) = oneshot::channel::<()>();
+	let (in_tx , in_rx ) = oneshot::channel::<()>();
+
 
 	let join_handle = exec.spawn_handle( async move
 	{
@@ -256,17 +265,17 @@ fn join_handle_detach()
 }
 
 
+
 // ------------------ Local
 //
-
-
 // pass a AsyncGlobal to a function that takes exec: `impl LocalSpawn`
 //
 #[ test ]
 //
 fn spawn_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncGlobal::block_on( async
 	{
@@ -275,8 +284,10 @@ fn spawn_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `&impl LocalSpawn`
@@ -285,7 +296,8 @@ fn spawn_local()
 //
 fn spawn_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncGlobal::block_on( async
 	{
@@ -294,8 +306,10 @@ fn spawn_ref_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl LocalSpawn`
@@ -304,18 +318,22 @@ fn spawn_ref_local()
 //
 fn spawn_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncGlobal::block_on( async
 	{
-		#[allow(clippy::needless_borrow)]
+		#[ allow( clippy::needless_borrow ) ]
+		//
 		increment_local( 4, &AsyncGlobal, tx );
 
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl LocalSpawn + Clone`
@@ -324,7 +342,8 @@ fn spawn_with_ref_local()
 //
 fn spawn_clone_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncGlobal::block_on( async
 	{
@@ -333,9 +352,9 @@ fn spawn_clone_with_ref_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
-
 
 
 
@@ -346,17 +365,20 @@ fn spawn_clone_with_ref_local()
 //
 fn spawn_clone_with_rc_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncGlobal::block_on( async
 	{
-		increment_clone_local( 4, Rc::new( AsyncGlobal ), tx );
+		increment_clone_local( 4, Rc::new(AsyncGlobal), tx );
 
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a AsyncGlobal to a function that takes exec: `impl LocalSpawnHandle`
@@ -365,7 +387,7 @@ fn spawn_clone_with_rc_local()
 //
 fn spawn_handle_local()
 {
-	let res = AsyncGlobal::block_on( increment_spawn_handle_local( 4, AsyncGlobal ) );
+	let res = AsyncGlobal::block_on( increment_spawn_handle_local(4, AsyncGlobal) );
 
 	assert_eq!( 5u8, *res );
 }
@@ -377,11 +399,10 @@ fn spawn_handle_local()
 //
 fn spawn_handle_rc_local()
 {
-	let res = AsyncGlobal::block_on( increment_spawn_handle_local( 4, Rc::new( AsyncGlobal ) ) );
+	let res = AsyncGlobal::block_on( increment_spawn_handle_local(4, Rc::new(AsyncGlobal)) );
 
 	assert_eq!( 5u8, *res );
 }
-
 
 
 // pass a &AsyncGlobal to a function that takes exec: `&dyn LocalSpawnHandle`
@@ -390,24 +411,21 @@ fn spawn_handle_rc_local()
 //
 fn spawn_handle_local_os()
 {
-	let result = AsyncGlobal::block_on( increment_spawn_handle_os( 4, &AsyncGlobal ) );
+	let result = AsyncGlobal::block_on( increment_spawn_handle_os(4, &AsyncGlobal) );
 
 	assert_eq!( 5u8, result );
 }
 
 
-
 // pass an AsyncGlobal to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn timer_should_wake()
 {
-	AsyncGlobal::block_on( timer_should_wake_up( AsyncGlobal ) );
+	AsyncGlobal::block_on( timer_should_wake_up(AsyncGlobal) );
 }
-
 
 
 // pass an AsyncGlobal to a function that requires a SpawnBlocking.
@@ -416,9 +434,8 @@ fn timer_should_wake()
 //
 fn spawn_blocking() -> DynResult<()>
 {
-	AsyncGlobal::block_on( blocking( AsyncGlobal ) )
+	AsyncGlobal::block_on( blocking(AsyncGlobal) )
 }
-
 
 
 // pass an AsyncGlobal to a function that requires a SpawnBlocking.
@@ -427,54 +444,46 @@ fn spawn_blocking() -> DynResult<()>
 //
 fn spawn_blocking_void() -> DynResult<()>
 {
-	AsyncGlobal::block_on( blocking_void( &AsyncGlobal ) )
+	AsyncGlobal::block_on( blocking_void(&AsyncGlobal) )
 }
-
 
 
 // pass an AsyncGlobal to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn timer_should_wake_local()
 {
-	AsyncGlobal::block_on( timer_should_wake_up_local( AsyncGlobal ) );
+	AsyncGlobal::block_on( timer_should_wake_up_local(AsyncGlobal) );
 }
-
 
 
 // pass an AsyncGlobal to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn run_timeout()
 {
-	AsyncGlobal::block_on( timeout( AsyncGlobal ) );
+	AsyncGlobal::block_on( timeout(AsyncGlobal) );
 }
-
 
 
 // pass an AsyncGlobal to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn run_dont_timeout()
 {
-	AsyncGlobal::block_on( dont_timeout( AsyncGlobal ) );
+	AsyncGlobal::block_on( dont_timeout(AsyncGlobal) );
 }
-
 
 
 // Verify AsyncGlobal does not implement Timer when feature is not enabled.
 //
 #[ cfg(not( feature = "timer" )) ]
-//
 #[ test ]
 //
 fn no_feature_no_timer()
@@ -483,25 +492,22 @@ fn no_feature_no_timer()
 }
 
 
-
 // Verify tokio_io works when the async_global_tokio feature is enabled.
 //
 #[ cfg(all( not(target_arch = "wasm32"), feature = "async_global_tokio" )) ]
-//
 #[ test ]
 //
 fn tokio_io() -> DynResult<()>
 {
-	AsyncGlobal::block_on( tokio_io::tcp( AsyncGlobal ) )
+	AsyncGlobal::block_on( tokio_io::tcp(AsyncGlobal) )
 }
-
 
 
 // Verify tokio_io doesn't work when the async_global_tokio feature is not enabled.
 //
 #[ cfg(all( not(target_arch = "wasm32"), not(feature = "async_global_tokio") )) ]
-//
-#[ test ] #[ should_panic ]
+#[ test ]
+#[ should_panic ]
 //
 fn no_tokio_io()
 {

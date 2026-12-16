@@ -1,8 +1,9 @@
 use
 {
-	std::{ future::Future, pin::Pin, task::{ Context, Poll } } ,
-	blanket::blanket,
+	blanket :: { blanket                                           } ,
+	std     :: { future::Future, pin::Pin, task::{ Context, Poll } } ,
 };
+
 
 /// Trait indicating that tasks can yield to the executor. This put's
 /// the current task at the back of the schedulers queue, giving other
@@ -14,7 +15,7 @@ use
 /// The problem with using the executors native implementation is that they
 /// generally return an opaque future we would have to box.
 //
-#[ blanket( derive(Ref, Mut, Arc, Rc, Box) ) ]
+#[ blanket(derive( Ref, Mut, Arc, Rc, Box )) ]
 //
 pub trait YieldNow
 {
@@ -22,16 +23,14 @@ pub trait YieldNow
 	//
 	fn yield_now( &self ) -> YieldNowFut
 	{
-		YieldNowFut{ done: false }
+		YieldNowFut { done: false }
 	}
 }
 
 
-
 /// Future returned by [`YieldNow::yield_now`].
 //
-#[must_use = "YieldNowFut doesn't do anything unless polled or awaited."]
-//
+#[ must_use = "YieldNowFut doesn't do anything unless polled or awaited." ]
 #[ derive( Debug, Copy, Clone ) ]
 //
 pub struct YieldNowFut
@@ -40,9 +39,11 @@ pub struct YieldNowFut
 }
 
 
+
 impl Future for YieldNowFut
 {
 	type Output = ();
+
 
 	fn poll( mut self: Pin<&mut Self>, cx: &mut Context<'_> ) -> Poll<()>
 	{
@@ -51,8 +52,11 @@ impl Future for YieldNowFut
 			return Poll::Ready(());
 		}
 
+
 		self.done = true;
+
 		cx.waker().wake_by_ref();
+
 		Poll::Pending
 	}
 }

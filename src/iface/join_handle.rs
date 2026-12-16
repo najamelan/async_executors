@@ -1,14 +1,11 @@
-#[ allow(unused_imports) ] // some imports are conditional on features
+#[ allow( unused_imports ) ] // some imports are conditional on features
 //
 use
 {
-	std         :: { future::Future, sync::atomic::{ AtomicBool, Ordering } } ,
-	std         :: { task::{ Poll, Context }, pin::Pin                      } ,
-	futures_util:: { future::{ AbortHandle, Aborted, RemoteHandle }, ready  } ,
-	super :: *,
+	futures_util :: { future::{ AbortHandle, Aborted, RemoteHandle }, ready                                     } ,
+	std          :: { future::Future, pin::Pin, sync::atomic::{ AtomicBool, Ordering }, task::{ Context, Poll } } ,
+	super        :: { *                                                                                         } ,
 };
-
-
 
 
 /// A framework agnostic JoinHandle type. Cancels the future on dropping the handle.
@@ -30,10 +27,12 @@ use
 /// Awaiting the JoinHandle can also panic if you drop the executor before it completes.
 //
 #[ derive( Debug ) ]
-//
 #[ must_use = "JoinHandle will cancel your future when dropped unless you await it." ]
 //
-pub struct JoinHandle<T> { inner: InnerJh<T> }
+pub struct JoinHandle<T>
+{
+	inner: InnerJh<T>,
+}
 
 
 
@@ -48,9 +47,8 @@ impl<T> JoinHandle<T>
 		let detached = false;
 		let inner    = InnerJh::Tokio { handle, detached };
 
-		Self{ inner }
+		Self { inner }
 	}
-
 
 
 	/// Make a wrapper around [`async_global_executor::Task`].
@@ -60,11 +58,10 @@ impl<T> JoinHandle<T>
 	pub fn async_global( task: AsyncGlobalTask<T> ) -> Self
 	{
 		let task  = Some( task );
-		let inner = InnerJh::AsyncGlobal{ task };
+		let inner = InnerJh::AsyncGlobal { task };
 
-		Self{ inner }
+		Self { inner }
 	}
-
 
 
 	/// Make a wrapper around [`async_std::task::JoinHandle`](async_std_crate::task::JoinHandle). The task needs to
@@ -72,17 +69,12 @@ impl<T> JoinHandle<T>
 	//
 	#[ cfg( feature = "async_std" ) ]
 	//
-	pub fn async_std
-	(
-		handle  : AsyncStdJoinHandle<Result<T, Aborted>> ,
-		a_handle: AbortHandle                            ,
-
-	) -> Self
+	pub fn async_std( handle: AsyncStdJoinHandle< Result<T, Aborted> >, a_handle: AbortHandle ) -> Self
 	{
 		let detached = false;
-		let inner    = InnerJh::AsyncStd{ handle, a_handle, detached };
+		let inner    = InnerJh::AsyncStd { handle, a_handle, detached };
 
-		Self{ inner }
+		Self { inner }
 	}
 
 
@@ -90,15 +82,16 @@ impl<T> JoinHandle<T>
 	//
 	pub fn remote_handle( handle: RemoteHandle<T> ) -> Self
 	{
-		let inner = InnerJh::RemoteHandle{ handle: Some(handle) };
+		let inner = InnerJh::RemoteHandle { handle: Some( handle ) };
 
-		Self{ inner }
+		Self { inner }
 	}
 }
 
 
 
-#[ derive(Debug) ] #[ allow(dead_code) ]
+#[ derive( Debug ) ]
+#[ allow( dead_code ) ]
 //
 enum InnerJh<T>
 {
@@ -108,8 +101,7 @@ enum InnerJh<T>
 	//
 	Tokio
 	{
-		handle  : TokioJoinHandle<T> ,
-		detached: bool               ,
+		handle: TokioJoinHandle<T>, detached: bool
 	},
 
 	/// Wrapper around AsyncStd JoinHandle.
@@ -118,7 +110,7 @@ enum InnerJh<T>
 	//
 	AsyncGlobal
 	{
-		task: Option< AsyncGlobalTask<T> > ,
+		task: Option< AsyncGlobalTask<T> >
 	},
 
 	/// Wrapper around AsyncStd JoinHandle.
@@ -127,16 +119,16 @@ enum InnerJh<T>
 	//
 	AsyncStd
 	{
-		handle  : AsyncStdJoinHandle<Result<T, Aborted>> ,
-		a_handle: AbortHandle                            ,
-		detached: bool                                   ,
+		handle  : AsyncStdJoinHandle< Result<T, Aborted> >,
+		a_handle: AbortHandle,
+		detached: bool,
 	},
 
 	/// Wrapper around futures RemoteHandle.
 	//
 	RemoteHandle
 	{
-		handle: Option<RemoteHandle<T>>,
+		handle: Option< RemoteHandle<T> >
 	},
 }
 
@@ -154,7 +146,7 @@ impl<T> JoinHandle<T>
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerJh::Tokio{ ref mut detached, .. } =>
+			InnerJh::Tokio { ref mut detached, .. } =>
 			{
 				// only other use of this is in Drop impl and we consume self here,
 				// so there cannot be any race as this does not sync things across threads,
@@ -163,18 +155,23 @@ impl<T> JoinHandle<T>
 				*detached = true;
 			}
 
-			#[ cfg( feature = "async_global" ) ] InnerJh::AsyncGlobal{ task } =>
+			#[ cfg( feature = "async_global" ) ]
+			//
+			InnerJh::AsyncGlobal { task } =>
 			{
 				let task = task.take();
+
 				task.unwrap().detach();
 			}
 
-			#[ cfg( feature = "async_std" ) ] InnerJh::AsyncStd{ ref mut detached, .. } =>
+			#[ cfg( feature = "async_std" ) ]
+			//
+			InnerJh::AsyncStd { ref mut detached, .. } =>
 			{
 				*detached = true;
 			}
 
-			InnerJh::RemoteHandle{ handle } =>
+			InnerJh::RemoteHandle { handle } =>
 			{
 				if let Some(rh) = handle.take() { rh.forget() };
 			}
@@ -188,43 +185,56 @@ impl<T: 'static> Future for JoinHandle<T>
 {
 	type Output = T;
 
+
 	fn poll( self: Pin<&mut Self>, cx: &mut Context<'_> ) -> Poll<Self::Output>
 	{
 		match &mut self.get_mut().inner
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerJh::Tokio{ handle, .. } =>
+			InnerJh::Tokio { handle, .. } =>
 			{
-				match ready!( Pin::new( handle ).poll( cx ) )
+				match ready!( Pin::new(handle).poll(cx) )
 				{
-					Ok (t) => Poll::Ready( t ),
+					Ok(t) => Poll::Ready(t),
 
 					Err(e) =>
 					{
-						panic!( "Task has been canceled or it has panicked. Are you dropping the executor to early? Error: {}", e );
+						panic!
+						(
+							"Task has been canceled or it has panicked. Are you dropping the executor to early? Error: {}",
+							e
+						);
 					}
 				}
 			}
 
-
-			#[ cfg( feature = "async_std" ) ] InnerJh::AsyncStd{ handle, .. } =>
+			#[ cfg( feature = "async_std" ) ]
+			//
+			InnerJh::AsyncStd { handle, .. } =>
 			{
-				match ready!( Pin::new( handle ).poll( cx ) )
+				match ready!( Pin::new(handle).poll(cx) )
 				{
-					Ok (t) => Poll::Ready( t ),
-					Err(_) => unreachable!(),
+					Ok(t)  => Poll::Ready(t) ,
+					Err(_) => unreachable!() ,
 				}
 			}
 
-
-			#[ cfg( feature = "async_global" ) ] InnerJh::AsyncGlobal{ task, .. } =>
+			#[ cfg( feature = "async_global" ) ]
+			//
+			InnerJh::AsyncGlobal { task, .. } =>
 			{
-				Pin::new( task.as_mut().unwrap() ).poll( cx )
+				Pin::new( task.as_mut().unwrap() ).poll(cx)
 			}
 
+			InnerJh::RemoteHandle { ref mut handle } =>
+			{
+				Pin::new( handle )
 
-			InnerJh::RemoteHandle{ ref mut handle } => Pin::new( handle ).as_pin_mut().expect( "no polling after detach" ).poll( cx ),
+					.as_pin_mut()
+					.expect    ( "no polling after detach" )
+					.poll      ( cx                        )
+			}
 		}
 	}
 }
@@ -241,22 +251,24 @@ impl<T> Drop for JoinHandle<T>
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerJh::Tokio{ handle, detached, .. } =>
+			InnerJh::Tokio { handle, detached, .. } =>
+			{
+				if !*detached { handle.abort() }
+			}
 
-				if !*detached { handle.abort() },
-
-
-			#[ cfg( feature = "async_std" ) ] InnerJh::AsyncStd { a_handle, detached, .. } =>
-
-				if !*detached { a_handle.abort() },
-
+			#[ cfg( feature = "async_std" ) ]
+			//
+			InnerJh::AsyncStd { a_handle, detached, .. } => if !*detached
+			{
+				a_handle.abort()
+			}
 
 			// Nothing needs to be done, just drop it.
 			//
-			#[ cfg( feature = "async_global" ) ] InnerJh::AsyncGlobal { .. } => {}
-
-
-			InnerJh::RemoteHandle{ .. } => {},
+			#[ cfg( feature = "async_global" ) ]
+			//
+			InnerJh::AsyncGlobal  { .. } => {}
+			InnerJh::RemoteHandle { .. } => {}
 		};
 	}
 }

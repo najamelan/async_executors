@@ -22,34 +22,34 @@
 //
 use
 {
-	async_executors :: { AsyncGlobal, AsyncStd, TokioCt, TokioIo, SpawnHandle, SpawnHandleExt } ,
-	trait_set       :: { trait_set                                                            } ,
+	async_executors :: { AsyncGlobal, AsyncStd, SpawnHandle, SpawnHandleExt, TokioCt, TokioIo } ,
 	tokio::net      :: { TcpListener, TcpStream                                               } ,
+	trait_set       :: { trait_set                                                            } ,
 };
 
 
-pub type DynResult<T> = Result<T, Box<dyn std::error::Error> >;
+pub type DynResult<T> = Result< T, Box<dyn std::error::Error> >;
 
 
 /// Creates a connected pair of sockets.
 /// Uses tokio tcp stream. This will only work if the reactor is running.
 //
-pub async fn socket_pair() -> DynResult< (TcpStream, TcpStream) >
+pub async fn socket_pair() -> DynResult<(TcpStream, TcpStream)>
 {
 	// port 0 = let the OS choose
 	//
-	let listener = TcpListener::bind("127.0.0.1:0").await?;
-	let stream1  = TcpStream::connect(listener.local_addr()?).await?;
+	let listener = TcpListener::bind( "127.0.0.1:0" ).await?;
+	let stream1  = TcpStream::connect( listener.local_addr()? ).await?;
 	let stream2  = listener.accept().await?.0;
 
 	Ok( (stream1, stream2) )
 }
 
 
-trait_set!
-{
+trait_set! {
 	pub trait LibExec = SpawnHandle<()> + TokioIo;
 }
+
 
 
 async fn lib_function( exec_name: &str, exec: impl LibExec ) -> DynResult<()>
@@ -69,14 +69,15 @@ async fn lib_function( exec_name: &str, exec: impl LibExec ) -> DynResult<()>
 }
 
 
+
 fn main() -> DynResult<()>
 {
-	AsyncGlobal::block_on( lib_function( "async-global-executor", AsyncGlobal ) )?;
-	AsyncStd   ::block_on( lib_function( "async-std"            , AsyncStd    ) )?;
+	AsyncGlobal::block_on( lib_function("async-global-executor", AsyncGlobal) )?;
+	AsyncStd::block_on( lib_function("async-std", AsyncStd) )?;
 
 	let tokio_ct = &TokioCt::new()?;
 
-	tokio_ct.block_on( lib_function( "tokio current thread", tokio_ct.clone() ) )?;
+	tokio_ct.block_on( lib_function("tokio current thread", tokio_ct.clone()) )?;
 
 	Ok(())
 }

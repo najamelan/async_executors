@@ -1,9 +1,9 @@
 use
 {
-	futures::task    :: { LocalSpawn, LocalSpawnExt } ,
 	async_executors  :: { TokioCt                   } ,
-	std              :: { rc::Rc                    } ,
 	futures::channel :: { oneshot, oneshot::Sender  } ,
+	futures::task    :: { LocalSpawn, LocalSpawnExt } ,
+	std::rc          :: { Rc                        } ,
 };
 
 
@@ -13,10 +13,13 @@ fn lib_function( exec: impl LocalSpawn, tx: Sender<String> )
 	{
 		let not_send = Rc::new(5);
 
-		tx.send( format!( "I can spawn a !Send future from a library with tokio runtime: {}", &not_send ) ).expect( "send string" );
+		tx.send( format!("I can spawn a !Send future from a library with tokio runtime: {}", &not_send) )
+
+			.expect( "send string" );
 
 	}).expect( "spawn task" );
 }
+
 
 
 fn main()
@@ -26,13 +29,16 @@ fn main()
 	//
 	let exec = TokioCt::new().expect( "create tokio threadpool" );
 
+
 	let program = async
 	{
 		let (tx, rx) = oneshot::channel();
 
 		lib_function( &exec, tx );
-		println!( "{}", rx.await.expect( "receive on channel" ) );
+
+		println!( "{}", rx.await.expect("receive on channel") );
 	};
+
 
 	exec.block_on( program );
 }

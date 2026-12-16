@@ -1,4 +1,5 @@
 #![ cfg( feature = "threadpool" ) ]
+
 //
 // ✔ pass a     ThreadPool  to a function that takes exec: `impl SpawnHandle`
 // ✔ pass a Arc<ThreadPool> to a function that takes exec: `impl SpawnHandle`
@@ -14,9 +15,10 @@ mod common;
 
 use
 {
-	common           :: { *          } ,
-	futures_executor :: { ThreadPool } ,
+	common           :: *          ,
+	futures_executor :: ThreadPool ,
 };
+
 
 // pass a ThreadPool to a function that takes exec: `impl SpawnHandle`
 //
@@ -25,7 +27,7 @@ use
 fn spawn_handle()
 {
 	let exec   = ThreadPool::new().expect( "create threadpool" );
-	let result = block_on( increment_spawn_handle( 4, exec ) );
+	let result = block_on( increment_spawn_handle(4, exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -38,7 +40,7 @@ fn spawn_handle()
 fn spawn_handle_arc()
 {
 	let exec   = ThreadPool::new().expect( "create threadpool" );
-	let result = block_on( increment_spawn_handle( 4, Arc::new(exec) ) );
+	let result = block_on( increment_spawn_handle(4, Arc::new(exec)) );
 
 	assert_eq!( 5u8, result );
 }
@@ -51,7 +53,7 @@ fn spawn_handle_arc()
 fn spawn_handle_os()
 {
 	let exec   = ThreadPool::new().expect( "create threadpool" );
-	let result = block_on( increment_spawn_handle_os( 4, &exec ) );
+	let result = block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -64,8 +66,7 @@ fn spawn_handle_os()
 //
 fn join_handle_detach()
 {
-	let exec = ThreadPool::new().expect( "create threadpool" );
-
+	let exec             = ThreadPool::new().expect( "create threadpool" );
 	let (in_tx , in_rx ) = oneshot::channel();
 	let (out_tx, out_rx) = oneshot::channel();
 
@@ -83,7 +84,7 @@ fn join_handle_detach()
 
 	futures::executor::block_on( async move
 	{
-		in_tx.send( 5u8 ).expect( "send on in" );
+		in_tx.send(5u8).expect( "send on in" );
 
 		assert_eq!( out_rx.await, Ok(5) );
 	});
@@ -94,52 +95,45 @@ fn join_handle_detach()
 // pass an ThreadPool to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn timer_should_wake()
 {
 	let exec = ThreadPool::new().expect( "create threadpool" );
 
-	block_on( timer_should_wake_up( exec ) );
+	block_on( timer_should_wake_up(exec) );
 }
-
 
 
 // pass an ThreadPool to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn run_timeout()
 {
 	let exec = ThreadPool::new().expect( "create threadpool" );
 
-	block_on( timeout( exec ) );
+	block_on( timeout(exec) );
 }
-
 
 
 // pass an ThreadPool to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ test ]
 //
 fn run_dont_timeout()
 {
 	let exec = ThreadPool::new().expect( "create threadpool" );
 
-	block_on( dont_timeout( exec ) );
+	block_on( dont_timeout(exec) );
 }
-
 
 
 // Verify ThreadPool does not implement Timer when feature is not enabled.
 //
 #[ cfg(not( feature = "timer" )) ]
-//
 #[ test ]
 //
 fn no_feature_no_timer()

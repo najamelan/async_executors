@@ -2,10 +2,10 @@
 //
 use
 {
-	crate          :: { SpawnHandle, JoinHandle, BlockingHandle          } ,
-	std            :: { fmt, sync::Arc, future::Future, convert::TryFrom } ,
+	crate          :: { BlockingHandle, JoinHandle, SpawnHandle          } ,
 	futures_task   :: { FutureObj, Spawn, SpawnError                     } ,
-	tokio::runtime :: { Runtime, RuntimeFlavor, Handle, Builder          } ,
+	std            :: { convert::TryFrom, fmt, future::Future, sync::Arc } ,
+	tokio::runtime :: { Builder, Handle, Runtime, RuntimeFlavor          } ,
 };
 
 
@@ -78,7 +78,6 @@ use
 /// and it's discussion threads for more info as well as the documentation of [`std::panic::UnwindSafe`].
 //
 #[ derive( Debug, Clone ) ]
-//
 #[ cfg_attr( nightly, doc(cfg( feature = "tokio_tp" )) ) ]
 //
 pub struct TokioTp
@@ -87,7 +86,8 @@ pub struct TokioTp
 }
 
 
-#[derive(Debug, Clone)]
+#[ derive( Debug, Clone ) ]
+//
 enum Spawner
 {
 	Runtime( Arc<Runtime> ) ,
@@ -105,16 +105,13 @@ impl TryFrom<Runtime> for TokioTp
 {
 	type Error = Runtime;
 
+
 	fn try_from( rt: Runtime ) -> Result<Self, Runtime>
 	{
 		match rt.handle().runtime_flavor()
 		{
-			RuntimeFlavor::MultiThread => Ok( Self
-			{
-				spawner: Spawner::Runtime( Arc::new(rt) ) ,
-			}),
-
-			_ => Err( rt ),
+			RuntimeFlavor::MultiThread => Ok( Self { spawner: Spawner::Runtime( Arc::new(rt) ) } ),
+			_ => Err(rt)
 		}
 	}
 }
@@ -130,16 +127,13 @@ impl TryFrom<Handle> for TokioTp
 {
 	type Error = Handle;
 
+
 	fn try_from( handle: Handle ) -> Result<Self, Handle>
 	{
 		match handle.runtime_flavor()
 		{
-			RuntimeFlavor::MultiThread => Ok( Self
-			{
-				spawner: Spawner::Handle( handle ) ,
-			}),
-
-			_ => Err( handle ),
+			RuntimeFlavor::MultiThread => Ok( Self { spawner: Spawner::Handle( handle ) } ) ,
+			_ => Err( handle )                                                              ,
 		}
 	}
 }
@@ -154,25 +148,17 @@ impl TokioTp
 	pub fn new() -> Result<Self, TokioTpErr>
 	{
 		let mut builder = Builder::new_multi_thread();
-
-
 		#[ cfg( feature = "tokio_io" ) ]
 		//
 		builder.enable_io();
-
 		#[ cfg( feature = "tokio_timer" ) ]
 		//
 		builder.enable_time();
 
+		let rt = builder.build().map_err( |e| TokioTpErr::Builder( e.kind() ) )?;
 
-		let rt = builder.build().map_err( |e| TokioTpErr::Builder(e.kind()) )?;
-
-		Ok(Self
-		{
-			spawner: Spawner::Runtime(Arc::new( rt )),
-		})
+		Ok( Self { spawner: Spawner::Runtime( Arc::new(rt) ) } )
 	}
-
 
 
 	/// Try to construct a [`TokioTp`] from the currently entered [`Runtime`]. You can do this
@@ -201,13 +187,11 @@ impl TokioTp
 	/// Will fail if trying to construct from a current thread runtime or if no runtime
 	/// is running.
 	//
-	pub fn try_current() -> Result< Self, TokioTpErr >
+	pub fn try_current() -> Result<Self, TokioTpErr>
 	{
-		let handle = Handle::try_current()
-			.map_err(|_| TokioTpErr::NoRuntime )?;
+		let handle = Handle::try_current().map_err( |_| TokioTpErr::NoRuntime )?;
 
-		Self::try_from( handle )
-			.map_err(|_| TokioTpErr::WrongFlavour )
+		Self::try_from( handle ).map_err( |_| TokioTpErr::WrongFlavour )
 	}
 
 
@@ -218,14 +202,15 @@ impl TokioTp
 	/// If called when a runtime is already entered (eg. in async context), like when you created this
 	/// executor with [`TokioTp::try_current`], this will panic.
 	//
-	pub fn block_on< F: Future >( &self, f: F ) -> F::Output
+	pub fn block_on<F: Future>( &self, f: F ) -> F::Output
 	{
 		match &self.spawner
 		{
-			Spawner::Runtime( rt     ) => rt    .block_on( f ) ,
-			Spawner::Handle ( handle ) => handle.block_on( f ) ,
+			Spawner::Runtime( rt     ) => rt    .block_on(f) ,
+			Spawner::Handle ( handle ) => handle.block_on(f) ,
 		}
 	}
+
 
 
 	/// See: [`tokio::runtime::Runtime::shutdown_timeout`]
@@ -240,27 +225,28 @@ impl TokioTp
 	//
 	pub fn shutdown_timeout( self, duration: std::time::Duration ) -> Result<(), TokioTpErr>
 	{
-		let Self{ spawner } = self;
+		let Self { spawner } = self;
 
 		let arc = match spawner
 		{
-			Spawner::Handle ( handle ) => return Err( TokioTpErr::Handle(Self{ spawner: Spawner::Handle(handle) }) ) ,
-			Spawner::Runtime( arc    ) => arc,
+			Spawner::Handle ( handle ) => return Err( TokioTpErr::Handle(Self { spawner: Spawner::Handle( handle ) }) ),
+			Spawner::Runtime( arc    ) => arc
 		};
 
 
-		let rt  = match Arc::try_unwrap(arc)
+		let rt = match Arc::try_unwrap(arc)
 		{
 			Ok(rt) => rt,
+
 			Err(arc) =>
 			{
-				let this = Self{ spawner: Spawner::Runtime(arc) };
+				let this = Self { spawner: Spawner::Runtime(arc) };
 				return Err( TokioTpErr::Cloned(this) );
 			}
 		};
 
-		rt.shutdown_timeout( duration );
 
+		rt.shutdown_timeout( duration );
 
 		Ok(())
 	}
@@ -279,27 +265,28 @@ impl TokioTp
 	//
 	pub fn shutdown_background( self ) -> Result<(), TokioTpErr>
 	{
-		let Self{ spawner } = self;
+		let Self { spawner } = self;
 
 		let arc = match spawner
 		{
-			Spawner::Handle ( handle ) => return Err( TokioTpErr::Handle(Self{ spawner: Spawner::Handle(handle) }) ) ,
-			Spawner::Runtime( arc    ) => arc,
+			Spawner::Handle ( handle ) => return Err( TokioTpErr::Handle(Self { spawner: Spawner::Handle( handle ) }) ),
+			Spawner::Runtime( arc    ) => arc
 		};
 
 
-		let rt  = match Arc::try_unwrap(arc)
+		let rt = match Arc::try_unwrap(arc)
 		{
 			Ok(rt) => rt,
+
 			Err(arc) =>
 			{
-				let this = Self{ spawner: Spawner::Runtime(arc) };
+				let this = Self { spawner: Spawner::Runtime(arc) };
 				return Err( TokioTpErr::Cloned(this) );
 			}
 		};
 
-		rt.shutdown_background();
 
+		rt.shutdown_background();
 
 		Ok(())
 	}
@@ -307,7 +294,6 @@ impl TokioTp
 
 
 #[ cfg( feature = "tokio_io" ) ]
-//
 #[ cfg_attr( nightly, doc(cfg( feature = "tokio_io" )) ) ]
 //
 impl crate::TokioIo for TokioTp {}
@@ -316,6 +302,7 @@ impl crate::TokioIo for TokioTp {}
 impl Spawn for TokioTp
 {
 	/// Never fails.
+	//
 	fn spawn_obj( &self, future: FutureObj<'static, ()> ) -> Result<(), SpawnError>
 	{
 		// We drop the JoinHandle, so the task becomes detached.
@@ -326,6 +313,7 @@ impl Spawn for TokioTp
 			Spawner::Handle ( handle ) => drop( handle.spawn(future) ) ,
 		}
 
+
 		Ok(())
 	}
 }
@@ -334,12 +322,12 @@ impl Spawn for TokioTp
 
 impl<Out: 'static + Send> SpawnHandle<Out> for TokioTp
 {
-	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let handle = match &self.spawner
 		{
-			Spawner::Runtime( rt     ) => rt    .spawn(future) ,
-			Spawner::Handle ( handle ) => handle.spawn(future) ,
+			Spawner::Runtime( rt     ) => rt    .spawn( future ) ,
+			Spawner::Handle ( handle ) => handle.spawn( future ) ,
 		};
 
 		Ok( JoinHandle::tokio(handle) )
@@ -347,38 +335,32 @@ impl<Out: 'static + Send> SpawnHandle<Out> for TokioTp
 }
 
 
-
 impl crate::YieldNow for TokioTp {}
-
 
 
 impl<R: Send + 'static> crate::SpawnBlocking<R> for TokioTp
 {
-	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R>
-
-		where F: FnOnce() -> R + Send + 'static ,
+	fn spawn_blocking<F>( &self, f: F ) -> BlockingHandle<R> where F: FnOnce() -> R + Send + 'static
 	{
 		let handle = match &self.spawner
 		{
-			Spawner::Runtime( rt     ) => rt    .spawn_blocking( f ) ,
-			Spawner::Handle ( handle ) => handle.spawn_blocking( f ) ,
+			Spawner::Runtime( rt     ) => rt    .spawn_blocking(f) ,
+			Spawner::Handle ( handle ) => handle.spawn_blocking(f) ,
 		};
 
 		BlockingHandle::tokio( handle )
 	}
 
 
-	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce()->R + Send > ) -> BlockingHandle<R>
+	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce() -> R + Send > ) -> BlockingHandle<R>
 	{
-		self.spawn_blocking( f )
+		self.spawn_blocking(f)
 	}
 }
 
 
 
-
-#[ cfg(all( feature = "timer", not(feature="tokio_timer" )) ) ]
-//
+#[ cfg(all( feature = "timer", not(feature = "tokio_timer") )) ]
 #[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "tokio_tp" ))) ) ]
 //
 impl crate::Timer for TokioTp
@@ -390,9 +372,7 @@ impl crate::Timer for TokioTp
 }
 
 
-
 #[ cfg( feature = "tokio_timer" ) ]
-//
 #[ cfg_attr( nightly, doc(cfg(all( feature = "tokio_timer", feature = "tokio_tp" ))) ) ]
 //
 impl crate::Timer for TokioTp
@@ -404,19 +384,22 @@ impl crate::Timer for TokioTp
 }
 
 
-#[cfg( feature = "tokio_tp" )]
+
+#[ cfg( feature = "tokio_tp" ) ]
 /// A few errors that can happen while using _tokio_ executors.
-#[derive(Debug, Clone)]
+//
+#[ derive( Debug, Clone ) ]
+//
 pub enum TokioTpErr
 {
 	/// The [`tokio::runtime::Builder`] returned an error when construting the [`Runtime`].
 	Builder( std::io::ErrorKind ),
 
 	/// There are other clones of the [`Runtime`], so we cannot shut it down.
-	Cloned ( TokioTp ),
+	Cloned( TokioTp ),
 
 	/// This executor was constructed from the a [`Handle`], so cannot be shut down.
-	Handle ( TokioTp ),
+	Handle( TokioTp ),
 
 	/// Can't create from current runtime because no runtime currently entered.
 	NoRuntime,
@@ -426,11 +409,13 @@ pub enum TokioTpErr
 }
 
 
+
 impl fmt::Display for TokioTpErr
 {
 	fn fmt( &self, f: &mut fmt::Formatter<'_> ) -> fmt::Result
 	{
 		use TokioTpErr::*;
+
 
 		match self
 		{
@@ -439,7 +424,7 @@ impl fmt::Display for TokioTpErr
 			Cloned(_) => write!( f, "The TokioTp executor was cloned. Only the last copy can shut it down." ),
 			Handle(_) => write!( f, "The TokioTp was created from tokio::runtime::Handle. Only an owned executor (created from `Runtime`) can be shut down." ),
 			NoRuntime => write!( f, "Call to tokio::Handle::try_current failed, generally because no entered runtime is active." ),
-			WrongFlavour => write!( f, "Can't create TokioTp from a current thread `Runtime`." ),
+			WrongFlavour => write!( f, "Can't create TokioTp from a current thread `Runtime`." )
 		}
 	}
 }

@@ -34,8 +34,8 @@ use
 	wasm_bindgen_test :: { *                        } ,
 };
 
-wasm_bindgen_test_configure!( run_in_browser );
 
+wasm_bindgen_test_configure!( run_in_browser );
 
 
 // pass a AsyncGlobal to a function that takes exec: `impl Spawn`
@@ -44,9 +44,10 @@ wasm_bindgen_test_configure!( run_in_browser );
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 
 	increment( 4, AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -55,8 +56,10 @@ fn spawn()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `&impl Spawn`
@@ -65,9 +68,10 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 
 	increment_ref( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -76,8 +80,10 @@ fn spawn_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl Spawn`
@@ -86,10 +92,11 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
-
-	#[allow(clippy::needless_borrow)]
+	let (tx, mut rx) = mpsc::channel(1);
+	#[ allow( clippy::needless_borrow ) ]
+	//
 	increment( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -98,8 +105,10 @@ fn spawn_with_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl Spawn + Clone`
@@ -108,9 +117,10 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 
 	increment_clone( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -119,8 +129,10 @@ fn spawn_clone_with_ref()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Arc<AsyncGlobal> to a function that takes exec: `impl Spawn`.
@@ -130,9 +142,10 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_arc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 
 	increment( 4, Arc::new(AsyncGlobal), tx );
+
 
 	let fut = async move
 	{
@@ -141,8 +154,10 @@ fn spawn_clone_with_arc()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
+
 
 
 // pass a AsyncGlobal to a function that takes exec: `impl SpawnHandle`
@@ -158,7 +173,8 @@ fn spawn_handle()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
 
 
@@ -175,7 +191,8 @@ fn spawn_handle_arc()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn(fut).expect( "spawn future" );
 }
 
 
@@ -192,23 +209,23 @@ fn spawn_handle_os()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
 
 
 
 //----------------------Local
-
-
-
 // pass a AsyncGlobal to a function that takes exec: `impl LocalSpawn`
 //
 #[ wasm_bindgen_test ]
 //
 fn spawn_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 	increment_local( 4, AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -217,8 +234,10 @@ fn spawn_local()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `&impl LocalSpawn`
@@ -227,8 +246,10 @@ fn spawn_local()
 //
 fn spawn_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 	increment_ref_local( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -237,8 +258,10 @@ fn spawn_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl LocalSpawn`
@@ -247,10 +270,11 @@ fn spawn_ref_local()
 //
 fn spawn_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
-
-	#[allow(clippy::needless_borrow)]
+	let (tx, mut rx) = mpsc::channel(1);
+	#[ allow( clippy::needless_borrow ) ]
+	//
 	increment_local( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -259,8 +283,10 @@ fn spawn_with_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a &AsyncGlobal to a function that takes exec: `impl LocalSpawn + Clone`
@@ -269,8 +295,10 @@ fn spawn_with_ref_local()
 //
 fn spawn_clone_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 	increment_clone_local( 4, &AsyncGlobal, tx );
+
 
 	let fut = async move
 	{
@@ -279,8 +307,10 @@ fn spawn_clone_with_ref_local()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a Arc<AsyncGlobal> to a function that takes exec: `impl LocalSpawn`.
@@ -290,8 +320,10 @@ fn spawn_clone_with_ref_local()
 //
 fn spawn_clone_with_arc_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 	increment_local( 4, Arc::new(AsyncGlobal), tx );
+
 
 	let fut = async move
 	{
@@ -300,8 +332,10 @@ fn spawn_clone_with_arc_local()
 		assert_eq!( 5u8, result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
+
 
 
 // pass a AsyncGlobal to a function that takes exec: `impl LocalSpawnHandle`
@@ -317,7 +351,8 @@ fn spawn_handle_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
 
 
@@ -334,7 +369,8 @@ fn spawn_handle_arc_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
+
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
 }
 
 
@@ -351,9 +387,9 @@ fn spawn_handle_os_local()
 		assert_eq!( 5u8, *result );
 	};
 
-	AsyncGlobal.spawn_local( fut ).expect( "spawn future" );
-}
 
+	AsyncGlobal.spawn_local(fut).expect( "spawn future" );
+}
 
 
 // pass a AsyncGlobal to a function that requires a YieldNow.
@@ -362,11 +398,13 @@ fn spawn_handle_os_local()
 //
 fn yield_run_subtask_first()
 {
-	let task = async{ try_yield_now( AsyncGlobal ).await.expect( "yield_now" ); };
+	let task = async
+	{
+		try_yield_now( AsyncGlobal ).await.expect( "yield_now" );
+	};
 
 	AsyncGlobal.spawn_local( task ).expect( "spawn" );
 }
-
 
 
 // pass a AsyncGlobal to a function that requires a YieldNow.
@@ -375,47 +413,43 @@ fn yield_run_subtask_first()
 //
 fn yield_run_subtask_last()
 {
-	let task = async{ without_yield_now( AsyncGlobal ).await.expect( "yield_now" ); };
+	let task = async
+	{
+		without_yield_now( AsyncGlobal ).await.expect( "yield_now" );
+	};
 
 	AsyncGlobal.spawn_local( task ).expect( "spawn" );
 }
 
 
-
 // pass an AsyncGlobal to a function that requires a Timer.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn timer_should_wake_local()
 {
-	AsyncGlobal.spawn_local( timer_should_wake_up_local( AsyncGlobal ) ).expect( "spawn" );
+	AsyncGlobal.spawn_local( timer_should_wake_up_local(AsyncGlobal) ).expect( "spawn" );
 }
-
 
 
 // Verify timeout future.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn run_timeout()
 {
-	AsyncGlobal.spawn_local( timeout( AsyncGlobal ) ).expect( "spawn" );
+	AsyncGlobal.spawn_local( timeout(AsyncGlobal) ).expect( "spawn" );
 }
-
 
 
 // Verify timeout future.
 //
 #[ cfg( feature = "timer" ) ]
-//
 #[ wasm_bindgen_test ]
 //
 fn run_dont_timeout()
 {
-	AsyncGlobal.spawn_local( dont_timeout( AsyncGlobal ) ).expect( "spawn" );
+	AsyncGlobal.spawn_local( dont_timeout(AsyncGlobal) ).expect( "spawn" );
 }
-
