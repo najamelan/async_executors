@@ -71,8 +71,11 @@ jobs:
         with:
           tool: cargo-tarpaulin
 
+      # The tests need executor features, without them coverage is 0. glommio is left out because it
+      # needs a memlock rlimit of at least 512 KiB, see ci/test.bash.
+      #
       - name: Run cargo-tarpaulin
-        run : cargo tarpaulin --out Xml
+        run : cargo tarpaulin --out Xml --features "async_global async_global_tokio async_std async_std_tokio localpool threadpool tokio_ct tokio_tp tokio_io tokio_timer timer tracing notwasm"
 
       - name: Upload to codecov.io
         uses: codecov/codecov-action@v7
