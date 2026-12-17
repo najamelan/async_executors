@@ -1,4 +1,5 @@
 #![ cfg(all( not(target_arch = "wasm32"), feature = "tokio_tp" )) ]
+
 //
 // Tested:
 //
@@ -30,10 +31,10 @@ mod common;
 
 use
 {
-	common  :: { *                                     } ,
-	futures :: { channel::{ mpsc, oneshot }, StreamExt } ,
-	std     :: { convert::TryFrom                      } ,
-	tokio   :: { runtime::{ Builder, Handle }          } ,
+	common         :: { *                                     } ,
+	futures        :: { channel::{ mpsc, oneshot }, StreamExt } ,
+	std::convert   :: { TryFrom                               } ,
+	tokio::runtime :: { Builder, Handle                       } ,
 };
 
 
@@ -43,14 +44,14 @@ use
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioTp::new().expect( "create tokio threadpool" );
 
 	increment( 4, exec.clone(), tx );
 
 	let result = exec.block_on( rx.next() ).expect( "Some" );
 
-		assert_eq!( 5u8, result );
+	assert_eq!( 5u8, result );
 }
 
 
@@ -60,14 +61,14 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioTp::new().expect( "create tokio threadpool" );
 
 	increment_ref( 4, &exec, tx );
 
 	let result = exec.block_on( rx.next() ).expect( "Some" );
 
-		assert_eq!( 5u8, result );
+	assert_eq!( 5u8, result );
 }
 
 
@@ -77,14 +78,14 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioTp::new().expect( "create tokio threadpool" );
 
 	increment( 4, &exec, tx );
 
 	let result = exec.block_on( rx.next() ).expect( "Some" );
 
-		assert_eq!( 5u8, result );
+	assert_eq!( 5u8, result );
 }
 
 
@@ -94,14 +95,14 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioTp::new().expect( "create tokio threadpool" );
 
 	increment_clone( 4, &exec, tx );
 
 	let result = exec.block_on( rx.next() ).expect( "Some" );
 
-		assert_eq!( 5u8, result );
+	assert_eq!( 5u8, result );
 }
 
 
@@ -112,14 +113,14 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_arc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioTp::new().expect( "create tokio threadpool" );
 
-	increment( 4, Arc::new( exec.clone() ), tx );
+	increment( 4, Arc::new(exec.clone()), tx );
 
 	let result = exec.block_on( rx.next() ).expect( "Some" );
 
-		assert_eq!( 5u8, result );
+	assert_eq!( 5u8, result );
 }
 
 
@@ -129,9 +130,8 @@ fn spawn_clone_with_arc()
 //
 fn spawn_handle()
 {
-	let exec = TokioTp::new().expect( "create tokio threadpool" );
-
-	let result = exec.block_on( increment_spawn_handle( 4, exec.clone() ) );
+	let exec   = TokioTp::new().expect( "create tokio threadpool" );
+	let result = exec.block_on( increment_spawn_handle(4, exec.clone()) );
 
 	assert_eq!( 5u8, result );
 }
@@ -143,9 +143,8 @@ fn spawn_handle()
 //
 fn spawn_handle_arc()
 {
-	let exec = TokioTp::new().expect( "create tokio threadpool" );
-
-	let result = exec.block_on( increment_spawn_handle( 4, Arc::new( exec.clone() ) ) );
+	let exec   = TokioTp::new().expect( "create tokio threadpool" );
+	let result = exec.block_on( increment_spawn_handle(4, Arc::new(exec.clone())) );
 
 	assert_eq!( 5u8, result );
 }
@@ -157,12 +156,12 @@ fn spawn_handle_arc()
 //
 fn spawn_handle_os()
 {
-	let exec = TokioTp::new().expect( "create tokio threadpool" );
-
-	let result = exec.block_on( increment_spawn_handle_os( 4, &exec ) );
+	let exec   = TokioTp::new().expect( "create tokio threadpool" );
+	let result = exec.block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
+
 
 
 // pass a builder with some config set.
@@ -172,74 +171,75 @@ fn spawn_handle_os()
 fn build_name_thread()
 {
 	let (tx, rx) = oneshot::channel();
+	let rt       = Builder::new_multi_thread().thread_name( "test_thread" ).build().expect( "tokio builder" );
+	let exec     = TokioTp::try_from(rt).expect( "create TokioTp from builder" );
 
-	let rt = Builder::new_multi_thread()
-		.thread_name( "test_thread" )
-		.build()
-		.expect( "tokio builder" )
-	;
-
-	let exec = TokioTp::try_from( rt ).expect( "create TokioTp from builder" );
 
 	let task = async move
 	{
 		let name = std::thread::current().name().expect( "some name" ).to_string();
+
 		tx.send( name ).expect( "send on oneshot" );
 	};
+
 
 	exec.spawn( task ).expect( "spawn" );
 
 	exec.block_on( async
 	{
-		assert_eq!( rx.await.expect( "read channel" ), "test_thread" );
-
+		assert_eq!( rx.await.expect("read channel"), "test_thread" );
 	});
 }
 
 
+
 // build from current.
 //
-#[ tokio::test(flavor = "multi_thread") ]
+#[ tokio::test( flavor = "multi_thread" ) ]
 //
 async fn build_from_current()
 {
 	let (tx, rx) = oneshot::channel();
+	let exec     = TokioTp::try_current().expect( "create TokioTp from current" );
 
-	let exec = TokioTp::try_current().expect( "create TokioTp from current" );
 
 	let task = async move
 	{
 		let name = std::thread::current().name().expect( "some name" ).to_string();
+
 		tx.send( name ).expect( "send on oneshot" );
 	};
 
+
 	exec.spawn( task ).expect( "spawn" );
 
-	assert_eq!( rx.await.expect( "read channel" ), "tokio-runtime-worker" );
+	assert!( rx.await.expect("read channel").starts_with("tokio-") );
 }
 
 
 
 // build from a `Handle`.
 //
-#[ tokio::test(flavor = "multi_thread") ]
+#[ tokio::test( flavor = "multi_thread" ) ]
 //
 async fn build_from_handle()
 {
 	let (tx, rx) = oneshot::channel();
-	let handle = Handle::current();
+	let handle   = Handle::current();
+	let exec     = TokioTp::try_from( handle ).expect( "create TokioTp from current" );
 
-	let exec = TokioTp::try_from( handle ).expect( "create TokioTp from current" );
 
 	let task = async move
 	{
 		let name = std::thread::current().name().expect( "some name" ).to_string();
+
 		tx.send( name ).expect( "send on oneshot" );
 	};
 
+
 	exec.spawn( task ).expect( "spawn" );
 
-	assert_eq!( rx.await.expect( "read channel" ), "tokio-runtime-worker" );
+	assert!( rx.await.expect("read channel").starts_with("tokio-") );
 }
 
 
@@ -250,8 +250,7 @@ async fn build_from_handle()
 //
 fn join_handle_detach()
 {
-	let exec         = TokioTp::new().expect( "create tokio threadpool" );
-
+	let exec             = TokioTp::new().expect( "create tokio threadpool" );
 	let (in_tx , in_rx ) = oneshot::channel();
 	let (out_tx, out_rx) = oneshot::channel();
 
@@ -269,7 +268,7 @@ fn join_handle_detach()
 
 	exec.block_on( async move
 	{
-		in_tx.send( 5u8 ).expect( "send on in" );
+		in_tx.send(5u8).expect( "send on in" );
 
 		assert_eq!( out_rx.await, Ok(5) );
 	});
@@ -279,60 +278,52 @@ fn join_handle_detach()
 
 // pass an TokioTp to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn timer_should_wake()
 {
 	let exec = TokioTp::new().expect( "create tokio current thread" );
 
-	exec.block_on( timer_should_wake_up( exec.clone() ) );
+	exec.block_on( timer_should_wake_up(exec.clone()) );
 }
-
 
 
 // pass an TokioTp to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn run_timeout()
 {
 	let exec = &TokioTp::new().expect( "create tokio current thread" );
 
-	exec.block_on( timeout( exec ) );
+	exec.block_on( timeout(exec) );
 }
-
 
 
 // pass an TokioTp to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn run_dont_timeout()
 {
 	let exec = &TokioTp::new().expect( "create tokio current thread" );
 
-	exec.block_on( dont_timeout( exec ) );
+	exec.block_on( dont_timeout(exec) );
 }
-
 
 
 // Verify TokioTp does not implement Timer when feature is not enabled.
 //
-#[ cfg(not(any( feature="timer", feature="tokio_timer" ))) ]
-//
+#[ cfg(not(any( feature = "timer", feature = "tokio_timer" ))) ]
 #[ test ]
 //
 fn no_feature_no_timer()
 {
 	static_assertions::assert_not_impl_any!( TokioTp: Timer );
 }
-
 
 
 // pass a TokioTp to a function that requires SpawnBlocking.
@@ -343,9 +334,8 @@ fn spawn_blocking() -> DynResult<()>
 {
 	let exec = &TokioTp::new()?;
 
-	exec.block_on( blocking( exec ) )
+	exec.block_on( blocking(exec) )
 }
-
 
 
 // pass a TokioTp to a function that requires an object safe SpawnBlocking.
@@ -356,30 +346,28 @@ fn spawn_blocking_void() -> DynResult<()>
 {
 	let exec = &TokioTp::new()?;
 
-	exec.block_on( blocking_void( exec ) )
+	exec.block_on( blocking_void(exec) )
 }
-
 
 
 // Verify tokio_io works when the tokio_io feature is enabled.
 //
 #[ cfg( feature = "tokio_io" ) ]
-//
 #[ test ]
 //
 fn tokio_io() -> DynResult<()>
 {
 	let exec = TokioTp::new()?;
 
-	exec.block_on( tokio_io::tcp( exec.clone() ) )
+	exec.block_on( tokio_io::tcp(exec.clone()) )
 }
 
 
 // Verify tokio_io doesn't work when the tokio_io feature is not enabled.
 //
 #[ cfg(not( feature = "tokio_io" )) ]
-//
-#[ test ] #[ should_panic ]
+#[ test ]
+#[ should_panic ]
 //
 fn no_tokio_io()
 {

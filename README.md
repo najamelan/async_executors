@@ -1,7 +1,7 @@
 # async_executors
 
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
-[![Build Status](https://api.travis-ci.org/najamelan/async_executors.svg?branch=master)](https://travis-ci.org/najamelan/async_executors)
+[![Build Status](https://github.com/najamelan/async_executors/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/najamelan/async_executors/actions/workflows/ci.yml)
 [![Docs](https://docs.rs/async_executors/badge.svg)](https://docs.rs/async_executors)
 [![crates.io](https://img.shields.io/crates/v/async_executors.svg)](https://crates.io/crates/async_executors)
 
@@ -28,6 +28,7 @@ All supported executors are turned on with features, see below.
    - [Basic Example](#basic-example)
    - [API](#api)
 - [Contributing](#contributing)
+   - [Formatting](#formatting)
    - [Code of Conduct](#code-of-conduct)
 - [License](#license)
 
@@ -41,14 +42,14 @@ With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
 ```yaml
 dependencies:
 
-   async_executors: ^0.7
+   async_executors: ^0.8
 ```
 
 With Cargo.toml
 ```toml
 [dependencies]
 
-    async_executors = "0.7"
+    async_executors = "0.8"
 ```
 
 ### Upgrade
@@ -67,16 +68,15 @@ The only hard dependencies are `futures-task` and `futures-util`. The rest are t
 This crate has a lot of features. Lets go over them:
 
 ### General features
-- `tracing`: when enabled, all traits are re-implemented for [`tracing-futures::Instrumented`] and [`tracing-futures::WithDispatch`].
+- `tracing`: when enabled, all traits are re-implemented for [`tracing-futures::Instrumented`](https://docs.rs/tracing-futures/latest/tracing_futures/struct.Instrumented.html) and [`tracing-futures::WithDispatch`](https://docs.rs/tracing-futures/latest/tracing_futures/struct.WithDispatch.html).
 - `timer`  : Turns on the _futures-timer_ crate. This enables executors to async sleep. On _tokio_, alternatively you can enable `tokio_timer` to enable the tokio native timer. _async_std_, when not on wasm, provides a timer without needing this feature.
 
 ### Executor specific:
-- `async_global`      : Turns on the executor from [_async-global-executor_](https://docs.rs/async-global-executor).
-   Supports Wasm, `!Send` tasks.
+- `async_global`      : Turns on the executor from [_async-global-executor_](https://docs.rs/async-global-executor). Supports Wasm, `!Send` tasks.
 - `async_global_tokio`: Makes sure a tokio reactor is running for tasks spawned on [`AsyncGlobal`]. [`AsyncGlobal`] will implement the [`TokioIo`] trait.
 - `async_std`         : Turns on the executor from the [_async-std_](https://docs.rs/async-std) crate. Supports Wasm and `!Send` tasks.
 - `async_std_tokio`   : Makes sure a tokio reactor is running for tasks spawned on [`AsyncStd`]. [`AsyncStd`] will implement the [`TokioIo`] trait.
-- `glommio`           : Turns on the executor from the [_glommio_](https://docs.rs/glommio) crate. Single threaded, Linux 5.8+ only. Supports `!Send` tasks.
+- `glommio`           : Turns on the executor from the [_glommio-ng_](https://docs.rs/glommio-ng) crate (a maintained fork of _glommio_). Single threaded, Linux 5.8+ only. Supports `!Send` tasks.
 - `tokio_ct`          : Tokio Current thread, enables a single threaded runtime from the [_tokio_](https://docs.rs/tokio) crate. Supports `!Send` tasks.
 - `tokio_tp`          : Tokio threadpool, enables a threadpool runtime from the [_tokio_](https://docs.rs/tokio) crate.
 - `tokio_timer`       : Will enable the `time` feature on _tokio_ and call `enable_time()` on any tokio runtimes you create. For tokio runtimes, this takes precedence over the `timer` feature.
@@ -243,6 +243,26 @@ API documentation can be found on [docs.rs](https://docs.rs/async_executors).
 ## Contributing
 
 Please check out the [contribution guidelines](https://github.com/najamelan/async_executors/blob/master/CONTRIBUTING.md).
+
+
+### Formatting
+
+You don't need to format your code: I'm happy to do it when merging. If you want your changes formatted consistently with the rest of the code, note that the style can't be reproduced with stock `rustfmt` and running `cargo fmt` will reformat the whole crate in a different style. Instead use the `structural-formatting` branch of [my rustfmt fork](https://github.com/najamelan/rustfmt/tree/structural-formatting), built locally. It needs `rustup` (the nightly toolchain it pins is installed automatically) and `jq`:
+
+```bash
+git clone --branch structural-formatting https://github.com/najamelan/rustfmt.git
+cd rustfmt
+style/install.sh
+```
+
+This installs it in `~/.local/lib/rustfmt-structural`, outside of your `PATH`, so it doesn't replace your normal `rustfmt`. Then, from the root of this repository (adjust the path to where you cloned the fork):
+
+```bash
+RUSTFMT=~/.local/lib/rustfmt-structural/rustfmt ~/.local/lib/rustfmt-structural/cargo-fmt -- \
+   --config-path ../rustfmt/tests/config/structural_formatting.toml --config skip_children=false
+```
+
+Add `--check` after `--` to only see the differences.
 
 
 ### Testing

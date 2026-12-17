@@ -3,7 +3,38 @@
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/najamelan/async_executors/compare/0.7.0...dev
+[Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
+
+
+## [0.8.0] - 2026-12-16
+
+[0.8.0]: https://github.com/najamelan/async_executors/compare/0.7.0..0.8.0
+
+### Added
+
+  - `TokioCt::shutdown_timeout` and `TokioCt::shutdown_background`, like `TokioTp` has.
+
+### Updated
+
+  - **BREAKING**: the `glommio` feature now uses [glommio-ng](https://crates.io/crates/glommio-ng) v0.12
+    instead of glommio. glommio has had no release since 0.9.0 and no longer compiles with recent glibc.
+    glommio-ng is a maintained fork with no C code (it uses the pure-Rust `io-uring` crate). Types like
+    `LocalExecutorBuilder` must now come from `glommio_ng`. It requires Rust 1.92.
+  - Rust edition 2024. This requires Rust 1.85.
+  - async-global-executor to v3. **BREAKING**: `BlockingHandle::async_global` now takes the
+    `async_global_executor::Task` directly instead of a boxed future, saving an allocation.
+  - blanket to v0.4
+
+### Fixed
+
+  - Documentation: `TokioCt::block_on` and `TryFrom<Handle> for TokioCt` now warn that IO and timers don't work
+    when the executor was created from a `Handle`, which is how tokio's `Handle::block_on` behaves on a current
+    thread runtime. The docs show the alternatives.
+  - Documentation: the docs.rs feature labels for `Timer` on `LocalSpawner` and `ThreadPool` claimed they need
+    `async_global` instead of `localpool` and `threadpool`. The `TokioIo` impls on the tokio executors now also
+    name the executor feature.
+  - Documentation: outdated and wrong statements, eg. `SpawnBlocking::spawn_blocking_dyn` does have a return value,
+    and broken links to `tracing-futures` in the readme.
 
 
 ## [0.7.0] - 2023-07-22

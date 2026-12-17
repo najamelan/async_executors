@@ -1,21 +1,14 @@
-#[ allow(unused_imports) ] // some imports are conditional on features
-//
-use
-{
-	std         :: { future::Future, sync::atomic::{ AtomicBool, Ordering } } ,
-	std         :: { task::{ Poll, Context }, pin::Pin                      } ,
-	futures_util:: { future::{ AbortHandle, Aborted, RemoteHandle }, ready  } ,
-	super       :: *,
-};
+use std::{ pin::Pin, task::{ Context, Poll } };
 
 
-#[ cfg( feature = "async_global" ) ]
-//
-type BoxedFut<T> = Pin<Box< dyn Future<Output=T> + Send >>;
+#[ cfg( feature = "async_std" ) ] use async_std_crate::task::JoinHandle as AsyncStdJoinHandle;
+#[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use tokio::task::JoinHandle as TokioJoinHandle;
+#[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use std::task::ready;
+#[ cfg( feature = "async_global"                          ) ] use async_global_executor::Task as AsyncGlobalTask;
 
 
 /// A framework agnostic BlockingHandle type. This is returned by [`SpawnBlocking`](crate::SpawnBlocking).
-/// Await this handle for the output of the task. As opposed to a [`JoinHandle`], you can't cancel a blocking
+/// Await this handle for the output of the task. As opposed to a [`JoinHandle`](crate::JoinHandle), you can't cancel a blocking
 /// task once it has started running. If you drop this after the task starts running, it will just detach
 /// and let the task run in the background.
 //
@@ -36,11 +29,12 @@ impl<T> BlockingHandle<T>
 	}
 
 
-	/// Make a wrapper around [`async_global_executor::Task`].
+	/// Make a wrapper around the [`Task`](async_global_executor::Task) returned by
+	/// [`async_global_executor::spawn_blocking`].
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
-	pub fn async_global( task: BoxedFut<T> ) -> Self
+	pub fn async_global( task: AsyncGlobalTask<T> ) -> Self
 	{
 		Self( InnerBh::AsyncGlobal(task) )
 	}
@@ -58,23 +52,23 @@ impl<T> BlockingHandle<T>
 
 
 
-#[ allow(dead_code) ]
+#[ allow( dead_code ) ]
 //
 enum InnerBh<T>
 {
-	/// Wrapper around tokio BlockingHandle.
+	/// Wrapper around tokio JoinHandle.
 	//
 	#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 	//
 	Tokio( TokioJoinHandle<T> ),
 
-	/// Wrapper around AsyncStd BlockingHandle.
+	/// Wrapper around async-global-executor blocking task.
 	//
 	#[ cfg( feature = "async_global" ) ]
 	//
-	AsyncGlobal( BoxedFut<T> ),
+	AsyncGlobal( AsyncGlobalTask<T> ),
 
-	/// Wrapper around AsyncStd BlockingHandle.
+	/// Wrapper around AsyncStd JoinHandle.
 	//
 	#[ cfg( feature = "async_std" ) ]
 	//
@@ -83,7 +77,7 @@ enum InnerBh<T>
 	// Since the other variants are behind feature flags, the generic won't be
 	// used if we don't include this.
 	//
-	Phantom( std::marker::PhantomData< fn()->T > ),
+	Phantom( std::marker::PhantomData<fn() -> T> ),
 }
 
 
@@ -92,27 +86,34 @@ impl<T: 'static> Future for BlockingHandle<T>
 {
 	type Output = T;
 
+
 	fn poll( self: Pin<&mut Self>, _cx: &mut Context<'_> ) -> Poll<Self::Output>
 	{
 		match &mut self.get_mut().0
 		{
 			#[ cfg(any( feature = "tokio_tp", feature = "tokio_ct" )) ]
 			//
-			InnerBh::Tokio(handle) =>
+			InnerBh::Tokio( handle ) =>
 			{
-				match ready!( Pin::new( handle ).poll( _cx ) )
+				match ready!( Pin::new(handle).poll(_cx) )
 				{
-					Ok(t)  => Poll::Ready( t ),
+					Ok(t) => Poll::Ready(t),
 
-					Err(e) => panic!( "Task has been canceled or has panicked. \
-						Are you dropping the executor to early? Error: {}", e ),
+					Err(e) =>
+					{
+						panic!
+						(
+							"Task has been canceled or has panicked. \
+						Are you dropping the executor too early? Error: {}",
+							e
+						)
+					}
 				}
 			}
 
-			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll( _cx ) ,
-			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll( _cx ) ,
-
-			InnerBh::Phantom(_) => unreachable!(),
+			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll(_cx) ,
+			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll(_cx) ,
+			InnerBh::Phantom(_) => unreachable!()                                                               ,
 		}
 	}
 }
@@ -121,7 +122,7 @@ impl<T: 'static> Future for BlockingHandle<T>
 
 impl<T> std::fmt::Debug for InnerBh<T>
 {
-	fn fmt( &self,	f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
+	fn fmt( &self, f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
 	{
 		write!( f, "InnerBh" )
 	}

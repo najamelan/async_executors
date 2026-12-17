@@ -1,22 +1,15 @@
 # Auto-generated from "Cargo.yml"
-[badges]
-[badges.maintenance]
-status = "actively-developed"
-
-[badges.travis-ci]
-repository = "najamelan/async_executors"
-
 [build-dependencies]
 rustc_version = "^0.4"
 
 [dependencies]
-blanket = "^0.3"
+blanket = "^0.4"
 pin-project = "^1"
 
 [dependencies.async-global-executor]
 default-features = false
 optional = true
-version = "^2"
+version = "^3"
 
 [dependencies.async_std_crate]
 features = ["unstable"]
@@ -43,9 +36,10 @@ features = ["channel"]
 version = "^0.3"
 
 [dependencies.glommio_crate]
+default-features = false
 optional = true
-package = "glommio"
-version = "^0.8"
+package = "glommio-ng"
+version = "^0.12"
 
 [dependencies.tokio]
 optional = true
@@ -62,7 +56,7 @@ version = "^0.4"
 
 [dev-dependencies]
 static_assertions = "^1"
-trait-set = "^0.3"
+trait-set = "^0.5"
 
 [dev-dependencies.futures]
 features = ["thread-pool"]
@@ -154,14 +148,14 @@ authors = ["Naja Melan <najamelan@autistici.org>"]
 categories = ["asynchronous", "concurrency"]
 description = "Implements Spawn, SpawnLocal and SpawnHandle for commonly used executors."
 documentation = "https://docs.rs/async_executors"
-edition = "2021"
-exclude = ["examples", "tests", "TODO.md", "deny.toml", ".travis.yml", "CONTRIBUTING.md"]
+edition = "2024"
+exclude = ["examples", "tests", "TODO.md", "deny.toml", "CONTRIBUTING.md"]
 keywords = ["async", "executor", "futures"]
 license = "Unlicense"
 name = "async_executors"
 readme = "README.md"
 repository = "https://github.com/najamelan/async_executors"
-version = "0.7.0"
+version = "0.8.0"
 
 [package.metadata]
 [package.metadata.docs]

@@ -34,10 +34,10 @@ mod common;
 
 use
 {
-	common          :: { *                        } ,
-	futures         :: { channel::mpsc, StreamExt } ,
-	std             :: { time::Duration           } ,
-	futures_timer   :: { Delay                    } ,
+	common        :: { *                        } ,
+	futures       :: { channel::mpsc, StreamExt } ,
+	futures_timer :: { Delay                    } ,
+	std::time     :: { Duration                 } ,
 };
 
 
@@ -47,7 +47,7 @@ use
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
 	increment( 4, exec, tx );
@@ -64,7 +64,7 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
 	increment_ref( 4, &exec, tx );
@@ -81,10 +81,11 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
-	#[allow(clippy::needless_borrow)]
+	#[ allow( clippy::needless_borrows_for_generic_args ) ]
+	//
 	increment( 4, &exec, tx );
 
 	let result = AsyncStd::block_on( rx.next() ).expect( "Some" );
@@ -99,7 +100,7 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
 	increment_clone( 4, &exec, tx );
@@ -117,7 +118,7 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_arc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = AsyncStd;
 
 	increment( 4, Arc::new(exec), tx );
@@ -135,7 +136,7 @@ fn spawn_clone_with_arc()
 fn spawn_handle()
 {
 	let exec   = AsyncStd;
-	let result = AsyncStd::block_on( increment_spawn_handle( 4, exec ) );
+	let result = AsyncStd::block_on( increment_spawn_handle(4, exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -148,7 +149,7 @@ fn spawn_handle()
 fn spawn_handle_arc()
 {
 	let exec   = AsyncStd;
-	let result = AsyncStd::block_on( increment_spawn_handle( 4, Arc::new(exec) ) );
+	let result = AsyncStd::block_on( increment_spawn_handle(4, Arc::new(exec)) );
 
 	assert_eq!( 5u8, result );
 }
@@ -161,7 +162,7 @@ fn spawn_handle_arc()
 fn spawn_handle_os()
 {
 	let exec   = AsyncStd;
-	let result = AsyncStd::block_on( increment_spawn_handle_os( 4, &exec ) );
+	let result = AsyncStd::block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -169,8 +170,9 @@ fn spawn_handle_os()
 
 struct DropNotify
 {
-	tx: Option<oneshot::Sender<()>>,
+	tx: Option< oneshot::Sender<()> >,
 }
+
 
 impl Drop for DropNotify
 {
@@ -181,6 +183,7 @@ impl Drop for DropNotify
 }
 
 
+
 // Joinhandle::drop aborts the task.
 // Make sure that a task that is currently waiting for it's waker to be woken up
 // get's dropped when JoinHandle is dropped.
@@ -189,15 +192,17 @@ impl Drop for DropNotify
 //
 fn join_handle_abort()
 {
-	let (tx , rx) = oneshot::channel::<()>();
+	let (tx, rx) = oneshot::channel::<()>();
+
 
 	let join_handle = AsyncStd.spawn_handle( async move
 	{
-		let _notify = DropNotify{ tx: Some(tx) };
+		let _notify = DropNotify { tx: Some(tx) };
 
 		// This will never end.
 		//
-		#[allow(clippy::let_unit_value)]
+		#[ allow( clippy::let_unit_value ) ]
+		//
 		let () = futures::future::pending().await;
 
 	}).expect( "spawn task" );
@@ -218,14 +223,16 @@ fn join_handle_abort()
 }
 
 
+
 // Joinhandle::detach does not aborts the task.
 //
 #[ test ]
 //
 fn join_handle_detach()
 {
-	let (out_tx , out_rx) = oneshot::channel::<()>();
-	let (in_tx  , in_rx ) = oneshot::channel::<()>();
+	let (out_tx, out_rx) = oneshot::channel::<()>();
+	let (in_tx , in_rx ) = oneshot::channel::<()>();
+
 
 	let join_handle = AsyncStd.spawn_handle( async move
 	{
@@ -250,17 +257,17 @@ fn join_handle_detach()
 }
 
 
+
 // ------------------ Local
 //
-
-
 // pass a AsyncStd to a function that takes exec: `impl LocalSpawn`
 //
 #[ test ]
 //
 fn spawn_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncStd::block_on( async
 	{
@@ -269,8 +276,10 @@ fn spawn_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncStd to a function that takes exec: `&impl LocalSpawn`
@@ -279,7 +288,8 @@ fn spawn_local()
 //
 fn spawn_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncStd::block_on( async
 	{
@@ -288,8 +298,10 @@ fn spawn_ref_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncStd to a function that takes exec: `impl LocalSpawn`
@@ -298,18 +310,22 @@ fn spawn_ref_local()
 //
 fn spawn_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncStd::block_on( async
 	{
-		#[allow(clippy::needless_borrow)]
+		#[ allow( clippy::needless_borrows_for_generic_args ) ]
+		//
 		increment_local( 4, &AsyncStd, tx );
 
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &AsyncStd to a function that takes exec: `impl LocalSpawn + Clone`
@@ -318,7 +334,8 @@ fn spawn_with_ref_local()
 //
 fn spawn_clone_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncStd::block_on( async
 	{
@@ -327,9 +344,9 @@ fn spawn_clone_with_ref_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
-
 
 
 
@@ -340,17 +357,20 @@ fn spawn_clone_with_ref_local()
 //
 fn spawn_clone_with_rc_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
+
 
 	let res = AsyncStd::block_on( async
 	{
-		increment_clone_local( 4, Rc::new( AsyncStd ), tx );
+		increment_clone_local( 4, Rc::new(AsyncStd), tx );
 
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a AsyncStd to a function that takes exec: `impl LocalSpawnHandle`
@@ -359,7 +379,7 @@ fn spawn_clone_with_rc_local()
 //
 fn spawn_handle_local()
 {
-	let res = AsyncStd::block_on( increment_spawn_handle_local( 4, AsyncStd ) );
+	let res = AsyncStd::block_on( increment_spawn_handle_local(4, AsyncStd) );
 
 	assert_eq!( 5u8, *res );
 }
@@ -371,11 +391,10 @@ fn spawn_handle_local()
 //
 fn spawn_handle_rc_local()
 {
-	let res = AsyncStd::block_on( increment_spawn_handle_local( 4, Rc::new( AsyncStd ) ) );
+	let res = AsyncStd::block_on( increment_spawn_handle_local(4, Rc::new(AsyncStd)) );
 
 	assert_eq!( 5u8, *res );
 }
-
 
 
 // pass a &AsyncStd to a function that takes exec: `&dyn LocalSpawnHandle`
@@ -384,11 +403,10 @@ fn spawn_handle_rc_local()
 //
 fn spawn_handle_local_os()
 {
-	let result = AsyncStd::block_on( increment_spawn_handle_os( 4, &AsyncStd ) );
+	let result = AsyncStd::block_on( increment_spawn_handle_os(4, &AsyncStd) );
 
 	assert_eq!( 5u8, result );
 }
-
 
 
 // pass an AsyncStd to a function that requires a Timer.
@@ -397,9 +415,8 @@ fn spawn_handle_local_os()
 //
 fn timer_should_wake()
 {
-	AsyncStd::block_on( timer_should_wake_up( AsyncStd ) );
+	AsyncStd::block_on( timer_should_wake_up(AsyncStd) );
 }
-
 
 
 // pass an AsyncStd to a function that requires a Timer.
@@ -408,9 +425,8 @@ fn timer_should_wake()
 //
 fn no_feature_no_timer()
 {
-	AsyncStd::block_on( timer_should_wake_up_local( AsyncStd ) );
+	AsyncStd::block_on( timer_should_wake_up_local(AsyncStd) );
 }
-
 
 
 // pass an AsyncStd to a function that requires a Timer.
@@ -419,9 +435,8 @@ fn no_feature_no_timer()
 //
 fn run_timeout()
 {
-	AsyncStd::block_on( timeout( AsyncStd ) );
+	AsyncStd::block_on( timeout(AsyncStd) );
 }
-
 
 
 // pass an AsyncStd to a function that requires a Timer.
@@ -430,9 +445,8 @@ fn run_timeout()
 //
 fn run_dont_timeout()
 {
-	AsyncStd::block_on( dont_timeout( AsyncStd ) );
+	AsyncStd::block_on( dont_timeout(AsyncStd) );
 }
-
 
 
 // pass an AsyncStd to a function that requires a Timer.
@@ -441,9 +455,8 @@ fn run_dont_timeout()
 //
 fn spawn_blocking() -> DynResult<()>
 {
-	AsyncStd::block_on( blocking( AsyncStd ) )
+	AsyncStd::block_on( blocking(AsyncStd) )
 }
-
 
 
 // pass an AsyncStd to a function that requires a SpawnBlocking.
@@ -452,28 +465,26 @@ fn spawn_blocking() -> DynResult<()>
 //
 fn spawn_blocking_void() -> DynResult<()>
 {
-	AsyncStd::block_on( blocking_void( &AsyncStd ) )
+	AsyncStd::block_on( blocking_void(&AsyncStd) )
 }
-
 
 
 // Verify tokio_io works when the async_std_tokio feature is enabled.
 //
 #[ cfg(all( not(target_arch = "wasm32"), feature = "async_std_tokio" )) ]
-//
 #[ test ]
 //
 fn tokio_io() -> DynResult<()>
 {
-	AsyncStd::block_on( tokio_io::tcp( AsyncStd ) )
+	AsyncStd::block_on( tokio_io::tcp(AsyncStd) )
 }
 
 
 // Verify tokio_io doesn't work when the async_std_tokio feature is not enabled.
 //
 #[ cfg(all( not(target_arch = "wasm32"), not(feature = "async_std_tokio") )) ]
-//
-#[ test ] #[ should_panic ]
+#[ test ]
+#[ should_panic ]
 //
 fn no_tokio_io()
 {

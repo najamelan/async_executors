@@ -1,7 +1,7 @@
 use
 {
-	futures::task   :: { Spawn, SpawnExt } ,
 	async_executors :: { AsyncStd        } ,
+	futures::task   :: { Spawn, SpawnExt } ,
 };
 
 
@@ -23,5 +23,5 @@ fn main()
 	// the future runs. Use join handles, or channels to synchronize in real code if you need to wait
 	// for some task to finish.
 	//
- 	std::thread::sleep( std::time::Duration::from_millis(10) );
+	std::thread::sleep( std::time::Duration::from_millis(10) );
 }

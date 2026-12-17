@@ -1,25 +1,23 @@
 use
 {
-	std          :: { time::Duration, future::Future, task::{ Poll, Context }, pin::Pin } ,
-	futures_core :: { future::BoxFuture                                                 } ,
-
-	pin_project::pin_project,
+	futures_core::future :: { BoxFuture                                                         } ,
+	pin_project          :: { pin_project                                                       } ,
+	std                  :: { future::Future, pin::Pin, task::{ Context, Poll }, time::Duration } ,
 };
 
+
 /// Represents the fact that an executor has timer functionality.
-///
+//
 //  Implementation:
-//  - for tokio: use tokio when tokio_time feature is enabled, futures-timer otherwise.
+//  - for tokio: use tokio when tokio_timer feature is enabled, futures-timer otherwise.
 //  - for async-global-executor: use futures-timer.
 //  - for glommio: has own timer that can't be turned off. But we don't use it because
 //    it's not Send.
 //  - for bindgen: use futures-timer
 //  - for async-std: has a timer that cannot be turned off. Isn't Send on Wasm.
-//
-//  The trait needs to be available inconditionally, as a library must be able
+//  The trait needs to be available unconditionally, as a library must be able
 //  to depend on it without specifying a backend.
-//
-#[ blanket::blanket( derive( Ref, Mut, Rc, Arc, Box ) ) ]
+#[ blanket::blanket(derive( Ref, Mut, Rc, Arc, Box )) ]
 //
 pub trait Timer
 {
@@ -32,13 +30,9 @@ pub trait Timer
 
 
 
-
 // The following code was taken from tor-rtcompat https://gitlab.torproject.org/tpo/core/arti/-/blob/main/tor-rtcompat/src/timer.rs
 // This is licenced: "MIT OR Apache-2.0".
 //
-
-
-
 /// An extension trait on [`Timer`] for timeouts and clock delays.
 //
 pub trait TimerExt: Timer
@@ -75,8 +69,7 @@ impl<T: Timer> TimerExt for T {}
 /// is ready.
 //
 #[ derive( Copy, Clone, Debug, Eq, PartialEq ) ]
-//
-#[allow(clippy::exhaustive_structs)]
+#[ allow( clippy::exhaustive_structs ) ]
 //
 pub struct TimeoutError;
 
@@ -86,7 +79,7 @@ impl std::error::Error for TimeoutError {}
 
 impl std::fmt::Display for TimeoutError
 {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
+	fn fmt( &self, f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
 	{
 		write!( f, "Timeout expired" )
 	}
@@ -104,13 +97,14 @@ impl From<TimeoutError> for std::io::Error
 
 /// A timeout returned by [`TimerExt::timeout`].
 //
-#[pin_project]
+#[ pin_project ]
 //
 pub struct Timeout<T>
 {
 	/// The future we want to execute.
 	//
-	#[pin] future: T,
+	#[ pin ]
+	future: T,
 
 	/// The future implementing the timeout.
 	//
@@ -119,22 +113,19 @@ pub struct Timeout<T>
 
 
 
-impl<T> Future for Timeout<T>
-
-	where T: Future,
-
+impl<T> Future for Timeout<T> where T: Future
 {
-	type Output = Result< T::Output, TimeoutError >;
+	type Output = Result<T::Output, TimeoutError>;
 
 
-	fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>
+	fn poll( self: Pin<&mut Self>, cx: &mut Context<'_> ) -> Poll<Self::Output>
 	{
 		let this = self.project();
 
 
 		if let Poll::Ready(x) = this.future.poll(cx)
 		{
-			return Poll::Ready(Ok(x));
+			return Poll::Ready( Ok(x) );
 		}
 
 
@@ -147,6 +138,7 @@ impl<T> Future for Timeout<T>
 }
 
 
+
 impl<T> std::fmt::Debug for Timeout<T>
 {
 	fn fmt( &self, f: &mut std::fmt::Formatter<'_> ) -> std::fmt::Result
@@ -154,4 +146,3 @@ impl<T> std::fmt::Debug for Timeout<T>
 		write!( f, "Timeout future" )
 	}
 }
-

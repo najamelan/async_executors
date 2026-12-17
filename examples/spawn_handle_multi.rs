@@ -5,8 +5,8 @@
 //
 use
 {
-	std             :: { sync::Arc                             } ,
 	async_executors :: { AsyncStd, SpawnHandle, SpawnHandleExt } ,
+	std::sync       :: { Arc                                   } ,
 };
 
 
@@ -15,7 +15,8 @@ use
 //
 // See the trait_set example for a more ergonomic way of doing this.
 //
-pub trait CustomSpawnHandle : SpawnHandle<String> + SpawnHandle<u8> + Send + Sync {}
+pub trait CustomSpawnHandle: SpawnHandle<String> + SpawnHandle<u8> + Send + Sync {}
+
 
 // A blanket impl for all types that fit our requirements. The compiler actually
 // recognises this as a proof that any dyn CustomSpawnHandle will also implement
@@ -35,16 +36,18 @@ struct Connection
 	// in an Arc, that way we can pass it to child tasks. Spawning does
 	// not require mutable access.
 	//
-	exec: Arc< dyn CustomSpawnHandle > ,
+	exec: Arc<dyn CustomSpawnHandle>,
 }
+
 
 
 impl Connection
 {
-	pub fn new( exec: Arc< dyn CustomSpawnHandle > ) -> Self
+	pub fn new( exec: Arc<dyn CustomSpawnHandle> ) -> Self
 	{
 		Self { exec }
 	}
+
 
 	// Use the API we wanted, hooray.
 	//
@@ -52,9 +55,8 @@ impl Connection
 	{
 		let process_request = async { String::from( "Processing request" ) };
 		let other_request   = async { 5                                    };
-
-		let request_handle = self.exec.spawn_handle( process_request ).expect( "spawn process_request" );
-		let other_handle   = self.exec.spawn_handle( other_request   ).expect( "spawn other_request"   );
+		let request_handle  = self.exec.spawn_handle( process_request ).expect( "spawn process_request" );
+		let other_handle    = self.exec.spawn_handle( other_request   ).expect( "spawn other_request"   );
 
 		println!( "A string from process_request: {}", request_handle.await );
 		println!( "A u8 from other_request: {}"      , other_handle  .await );
@@ -62,10 +64,12 @@ impl Connection
 }
 
 
+
 fn main()
 {
 	let exec = Arc::new( AsyncStd );
 	let ex2  = exec.clone();
+
 
 	// We can't just spawn conn.run(), because it takes &self, but a spawned
 	// task needs to be 'static. Since conn now lives inside the async task,
@@ -74,7 +78,7 @@ fn main()
 	//
 	let task = async move
 	{
-		let conn = Connection::new( ex2 );
+		let conn = Connection::new(ex2);
 
 		conn.run().await;
 	};

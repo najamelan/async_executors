@@ -1,9 +1,8 @@
 use
 {
-	crate        :: { SpawnHandle, LocalSpawnHandle, JoinHandle                } ,
-	futures_task :: { FutureObj, LocalFutureObj, Spawn, LocalSpawn, SpawnError } ,
-
-	async_global_executor as async_global,
+	async_global_executor as async_global                                        ,
+	crate        :: { JoinHandle, LocalSpawnHandle, SpawnHandle                } ,
+	futures_task :: { FutureObj, LocalFutureObj, LocalSpawn, Spawn, SpawnError } ,
 };
 
 
@@ -14,15 +13,15 @@ use
 /// It works on Wasm.
 //
 #[ derive( Copy, Clone, Default ) ]
-//
 #[ cfg_attr( nightly, doc(cfg( feature = "async_global" )) ) ]
 //
 pub struct AsyncGlobal;
 
+
 impl AsyncGlobal
 {
 	/// Create a new AsyncGlobal wrapper, forwards to `Default::default`.
-	///
+	//
 	pub fn new() -> Self
 	{
 		Self
@@ -33,16 +32,15 @@ impl AsyncGlobal
 	/// as Wasm does not have threads and you're not allowed to block the only thread you have.
 	//
 	// TODO: is target_arch = "wasm32"  not a better way to express this?
-	//
-	#[ cfg(not( target_os = "unknown")) ]
-	//
+	#[ cfg(not( target_os = "unknown" )) ]
 	#[ cfg_attr( nightly, doc(cfg(not( target_os = "unknown" ))) ) ]
 	//
-	pub fn block_on<F: std::future::Future>(future: F) -> F::Output
+	pub fn block_on<F: Future>( future: F ) -> F::Output
 	{
 		async_global::block_on( future )
 	}
 }
+
 
 
 #[ cfg( target_arch = "wasm32" ) ]
@@ -58,7 +56,6 @@ impl Spawn for AsyncGlobal
 }
 
 
-
 #[ cfg(not( target_arch = "wasm32" )) ]
 //
 impl Spawn for AsyncGlobal
@@ -72,12 +69,11 @@ impl Spawn for AsyncGlobal
 }
 
 
-
-#[ cfg( not(target_arch = "wasm32") ) ]
+#[ cfg(not( target_arch = "wasm32" )) ]
 //
 impl<Out: 'static + Send> SpawnHandle<Out> for AsyncGlobal
 {
-	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let handle = async_global::spawn( future );
 
@@ -86,31 +82,28 @@ impl<Out: 'static + Send> SpawnHandle<Out> for AsyncGlobal
 }
 
 
-
 #[ cfg( target_arch = "wasm32" ) ]
 //
 impl<Out: 'static + Send> SpawnHandle<Out> for AsyncGlobal
 {
-	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let handle = async_global::spawn_local( future );
 
 		Ok( JoinHandle::async_global(handle) )
 	}
 }
-
 
 
 impl<Out: 'static> LocalSpawnHandle<Out> for AsyncGlobal
 {
-	fn spawn_handle_local_obj( &self, future: LocalFutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle_local_obj( &self, future: LocalFutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >
 	{
 		let handle = async_global::spawn_local( future );
 
 		Ok( JoinHandle::async_global(handle) )
 	}
 }
-
 
 
 impl LocalSpawn for AsyncGlobal
@@ -127,27 +120,23 @@ impl LocalSpawn for AsyncGlobal
 impl crate::YieldNow for AsyncGlobal {}
 
 
-
-#[ cfg( not(target_arch = "wasm32") ) ]
+#[ cfg(not( target_arch = "wasm32" )) ]
 //
 impl<R: Send + 'static> crate::SpawnBlocking<R> for AsyncGlobal
 {
-	fn spawn_blocking<F>( &self, f: F ) -> crate::BlockingHandle<R>
-
-		where F: FnOnce() -> R + Send + 'static ,
+	fn spawn_blocking<F>( &self, f: F ) -> crate::BlockingHandle<R> where F: FnOnce() -> R + Send + 'static
 	{
-		let handle = async_global::spawn_blocking( f );
+		let handle = async_global::spawn_blocking(f);
 
-		crate::BlockingHandle::async_global( Box::pin( handle ) )
+		crate::BlockingHandle::async_global( handle )
 	}
 
 
-	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce()->R + Send > ) -> crate::BlockingHandle<R>
+	fn spawn_blocking_dyn( &self, f: Box< dyn FnOnce() -> R + Send > ) -> crate::BlockingHandle<R>
 	{
-		self.spawn_blocking( f )
+		self.spawn_blocking(f)
 	}
 }
-
 
 
 
@@ -160,38 +149,21 @@ impl std::fmt::Debug for AsyncGlobal
 }
 
 
-
-/// Signal io can be used on this executor.
-//
-#[ cfg(all( not(target_arch = "wasm32"), feature = "async_global_io" )) ]
-//
-#[ cfg_attr( nightly, doc(cfg(all( not(target_arch = "wasm32"), feature = "async_global_io" ))) ) ]
-//
-impl crate::AsyncIo for AsyncGlobal {}
-
-
 /// Signal io can be used on this executor.
 //
 #[ cfg(all( not(target_arch = "wasm32"), feature = "async_global_tokio" )) ]
-//
 #[ cfg_attr( nightly, doc(cfg(all( not(target_arch = "wasm32"), feature = "async_global_tokio" ))) ) ]
 //
 impl crate::TokioIo for AsyncGlobal {}
 
 
-
 #[ cfg( feature = "timer" ) ]
-//
 #[ cfg_attr( nightly, doc(cfg(all( feature = "timer", feature = "async_global" ))) ) ]
 //
 impl crate::Timer for AsyncGlobal
 {
 	fn sleep( &self, dur: std::time::Duration ) -> futures_core::future::BoxFuture<'static, ()>
 	{
-		Box::pin( futures_timer::Delay::new( dur ) )
+		Box::pin( futures_timer::Delay::new(dur) )
 	}
 }
-
-
-
-

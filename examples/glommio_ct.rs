@@ -7,7 +7,6 @@ use
 };
 
 
-
 fn lib_function( exec: impl Spawn, tx: Sender<&'static str> )
 {
 	exec.spawn( async
@@ -27,14 +26,16 @@ fn main()
 	let builder = LocalExecutorBuilder::new( Placement::Unbound );
 	let exec    = GlommioCt::new( builder ).expect( "create exec" );
 
+
 	let program = async
 	{
 		let (tx, rx) = oneshot::channel();
 
 		lib_function( &exec, tx );
 
-		println!( "{}", rx.await.expect( "receive on channel" ) );
+		println!( "{}", rx.await.expect("receive on channel") );
 	};
+
 
 	exec.block_on( program );
 }

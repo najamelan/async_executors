@@ -29,16 +29,16 @@
 //
 use
 {
-	async_executors :: { AsyncStd, TokioCt, Timer, SpawnHandle } ,
+	async_executors :: { AsyncStd, SpawnHandle, Timer, TokioCt } ,
+	std::time       :: { Duration                              } ,
 	trait_set       :: { trait_set                             } ,
-	std             :: { time::Duration                        } ,
 };
 
-pub type DynResult<T> = Result<T, Box<dyn std::error::Error> >;
+
+pub type DynResult<T> = Result< T, Box<dyn std::error::Error> >;
 
 
-trait_set!
-{
+trait_set! {
 	pub trait LibExec = SpawnHandle<()> + Timer;
 }
 
@@ -48,6 +48,7 @@ async fn lib_function( exec_name: &str, exec: impl LibExec )
 	for i in 1..6
 	{
 		exec.sleep( Duration::from_secs(1) ).await;
+
 		println!( "{}: running for {}s.", exec_name, i );
 	}
 }
@@ -55,11 +56,11 @@ async fn lib_function( exec_name: &str, exec: impl LibExec )
 
 fn main() -> DynResult<()>
 {
-	AsyncStd::block_on( lib_function( "async-std", AsyncStd ) );
+	AsyncStd::block_on( lib_function("async-std", AsyncStd) );
 
 	let tokio_ct = TokioCt::new()?;
 
-	tokio_ct.block_on( lib_function( "tokio current thread", tokio_ct.clone() ) );
+	tokio_ct.block_on( lib_function("tokio current thread", tokio_ct.clone()) );
 
 	Ok(())
 }

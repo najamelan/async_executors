@@ -11,41 +11,47 @@ jobs:
     steps:
 
       - name: Install latest stable Rust
-        uses: actions-rs/toolchain@v1
+        uses: dtolnay/rust-toolchain@stable
         with:
-            toolchain: stable
-            override: true
-            components: clippy
+          components: clippy
 
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Run tests
-        run : ci/test.bash
+        run : bash ci/test.bash
 
+      # glommio is left out because the baseline (0.7.0) uses glommio 0.8, which no longer compiles
+      # with recent glibc. Once 0.8.0 (glommio-ng) is published as the baseline, glommio can be added back.
+      #
       - name: Check semver
-        uses: obi1kenobi/cargo-semver-checks-action@v1
+        uses: obi1kenobi/cargo-semver-checks-action@v2
         with:
-          version-tag-prefix: ''
+          feature-group: only-explicit-features
+          features     : timer,tracing,async_global,async_global_tokio,async_std,async_std_tokio,tokio_ct,tokio_tp,tokio_io,tokio_timer,localpool,threadpool,bindgen,notwasm
 
   linux-nightly:
 
     name: Linux Rust Nightly
     runs-on: ubuntu-latest
 
+    # Needed for the codecov upload with OIDC instead of a token.
+    #
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
 
       - name: Install latest nightly Rust
-        uses: actions-rs/toolchain@v1
+        uses: dtolnay/rust-toolchain@nightly
         with:
-            toolchain: nightly
-            override: true
-            components: clippy
+          components: clippy
 
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
 
       - name: Run clippy
@@ -58,24 +64,25 @@ jobs:
 
       - name: Run tests
         run : bash ci/test.bash
- #       run : sudo bash -icE "ulimit -l512; ci/test.bash"
 
 
-      - name: Install cargo-tarpaulin binary crate
-        uses: actions-rs/install@v0.1
+      - name: Install cargo-tarpaulin
+        uses: taiki-e/install-action@v2
         with:
-          crate: cargo-tarpaulin
-          version: latest
-          use-tool-cache: true
+          tool: cargo-tarpaulin
 
+      # The tests need executor features, without them coverage is 0. glommio is left out because it
+      # needs a memlock rlimit of at least 512 KiB, see ci/test.bash.
+      #
       - name: Run cargo-tarpaulin
-        run : |
-          cargo tarpaulin --out Xml
+        run : cargo tarpaulin --out Xml --features "async_global async_global_tokio async_std async_std_tokio localpool threadpool tokio_ct tokio_tp tokio_io tokio_timer timer tracing notwasm"
 
       - name: Upload to codecov.io
-        uses: codecov/codecov-action@v1.5.2
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
 
       - name: Run cargo-deny
-        uses: EmbarkStudios/cargo-deny-action@v1
-
-
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          rust-version: stable

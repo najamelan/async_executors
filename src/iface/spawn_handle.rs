@@ -1,12 +1,9 @@
-#[ allow(unused_imports) ]
-//
 use
 {
-	futures_util :: { future::{ FutureExt, abortable }, task::SpawnExt                    } ,
-	futures_task :: { SpawnError, FutureObj                                               } ,
-	crate        :: { JoinHandle                                                          } ,
-	std          :: { pin::Pin, future::Future, sync::{ Arc, atomic::AtomicBool }, rc::Rc } ,
-	blanket      :: { blanket                                                             } ,
+	blanket              :: { blanket               } ,
+	crate                :: { JoinHandle            } ,
+	futures_task         :: { FutureObj, SpawnError } ,
+	futures_util::future :: { FutureExt             } ,
 };
 
 
@@ -58,17 +55,20 @@ pub trait SpawnHandle<Out: 'static + Send>
 {
 	/// Spawn a future and return a [`JoinHandle`] that can be awaited for the output of the future.
 	//
-	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result<JoinHandle<Out>, SpawnError>;
+	fn spawn_handle_obj( &self, future: FutureObj<'static, Out> ) -> Result< JoinHandle<Out>, SpawnError >;
 }
+
 
 /// Convenience trait for passing in a generic future to [`SpawnHandle`]. Much akin to `Spawn` and `SpawnExt` in the
 /// futures library.
 //
-pub trait SpawnHandleExt<Out: 'static + Send> : SpawnHandle<Out>
+pub trait SpawnHandleExt<Out: 'static + Send>: SpawnHandle<Out>
 {
 	/// Spawn a future and return a [JoinHandle] that can be awaited for the output of the future.
 	//
-	fn spawn_handle( &self, future: impl Future<Output = Out> + Send + 'static ) -> Result<JoinHandle<Out>, SpawnError>;
+	fn spawn_handle( &self, future: impl Future<Output = Out> + Send + 'static )
+
+		-> Result< JoinHandle<Out>, SpawnError >;
 }
 
 
@@ -76,8 +76,11 @@ impl<T, Out> SpawnHandleExt<Out> for T
 
 	where T  : SpawnHandle<Out> + ?Sized ,
 	      Out: 'static + Send            ,
+
 {
-	fn spawn_handle( &self, future: impl Future<Output = Out> + Send + 'static ) -> Result<JoinHandle<Out>, SpawnError>
+	fn spawn_handle( &self, future: impl Future<Output = Out> + Send + 'static )
+
+		-> Result< JoinHandle<Out>, SpawnError >
 	{
 		self.spawn_handle_obj( FutureObj::new(future.boxed()) )
 	}

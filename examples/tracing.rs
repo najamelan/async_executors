@@ -1,8 +1,8 @@
 use
 {
 	async_executors :: { AsyncStd, SpawnHandle, SpawnHandleExt } ,
+	tracing_crate as tracing                                     ,
 	tracing_futures :: { Instrument                            } ,
-	tracing_crate   as tracing                                   ,
 };
 
 
@@ -16,16 +16,15 @@ async fn lib_function( exec: impl SpawnHandle<()> )
 }
 
 
-
 fn main()
 {
 	tracing_subscriber::fmt::Subscriber::builder()
 
-	   .with_max_level( tracing::Level::INFO )
-	   .init()
-	;
+		.with_max_level( tracing::Level::INFO )
+		.init();
 
-	let exec = AsyncStd.instrument( tracing::info_span!( "tracing-example" ) );
+
+	let exec = AsyncStd.instrument( tracing::info_span!("tracing-example") );
 
 	AsyncStd::block_on( lib_function(exec) );
 

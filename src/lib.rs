@@ -1,10 +1,9 @@
-#![ cfg_attr( nightly, feature(doc_cfg) ) ]
-#![ doc = include_str!("../README.md") ]
-
-#![ doc   ( html_root_url = "https://docs.rs/async_executors" ) ]
-#![ deny  ( missing_docs                                      ) ]
-#![ forbid( unsafe_code                                       ) ]
-#![ allow ( clippy::suspicious_else_formatting                ) ]
+#![ cfg_attr( nightly, feature(doc_cfg)                         ) ]
+#![ doc = include_str!( "../README.md" )                          ]
+#![ doc     ( html_root_url = "https://docs.rs/async_executors" ) ]
+#![ deny    ( missing_docs                                      ) ]
+#![ forbid  ( unsafe_code                                       ) ]
+#![ allow   ( clippy::suspicious_else_formatting                ) ]
 
 #![ warn
 (
@@ -22,32 +21,36 @@
 	variant_size_differences      ,
 )]
 
-
 /// The executor implementations.
 //
 pub mod exec;
+
 
 /// The traits exposed by this crate.
 //
 pub mod iface;
 
-#[ cfg( any
+
+
+#[ cfg(any
 (
-	feature = "tokio_ct",
-	feature = "tokio_tp",
-	feature = "async_global",
-	feature = "async_std",
-	feature = "glommio",
-	feature = "bindgen"
-)) ]
+	feature = "tokio_ct"     ,
+	feature = "tokio_tp"     ,
+	feature = "async_global" ,
+	feature = "async_std"    ,
+	feature = "glommio"      ,
+	feature = "bindgen"      ,
+))]
+//
 pub use exec::*;
+
+
+
 pub use iface::*;
+
 
 // Re-export for convenience.
 //
 #[ cfg( feature = "localpool"  ) ] pub use futures_executor::LocalPool;
 #[ cfg( feature = "localpool"  ) ] pub use futures_executor::LocalSpawner;
 #[ cfg( feature = "threadpool" ) ] pub use futures_executor::ThreadPool;
-
-
-

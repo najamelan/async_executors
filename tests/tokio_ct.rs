@@ -1,4 +1,5 @@
 #![ cfg(all( not(target_arch = "wasm32"), feature = "tokio_ct" )) ]
+
 //
 // Tested:
 //
@@ -36,14 +37,19 @@
 //
 // ✔ Joinhandle::detach allows task to keep running.
 //
+// ✔ shutdown_timeout doesn't wait for blocking tasks longer than the timeout.
+// ✔ shutdown_background doesn't wait for blocking tasks.
+// ✔ shutting down drops local tasks.
+// ✔ shutting down fails and returns the executor if it's cloned or created from a handle.
+//
 mod common;
 
 use
 {
-	common  :: { *                            } ,
-	futures :: { channel::{ mpsc }, StreamExt } ,
-	std     :: { rc::Rc                       } ,
-	tokio   :: { runtime::Handle              } ,
+	common         :: { *                        } ,
+	futures        :: { channel::mpsc, StreamExt } ,
+	std::rc        :: { Rc                       } ,
+	tokio::runtime :: { Handle                   } ,
 };
 
 
@@ -55,18 +61,21 @@ use
 async fn build_from_current()
 {
 	let (tx, rx) = oneshot::channel();
+	let exec     = TokioCt::try_current().expect( "create TokioCt from current" );
 
-	let exec = TokioCt::try_current().expect( "create TokioCt from current" );
 
 	let task = async move
 	{
 		let name = std::thread::current().name().expect( "some name" ).to_string();
+
 		tx.send( name ).expect( "send on oneshot" );
 	};
+
 
 	exec.spawn( task ).expect( "spawn" );
 
 	let output = exec.run_until(rx).await.expect( "read channel" );
+
 	assert_eq!( output, "build_from_current" );
 }
 
@@ -79,21 +88,25 @@ async fn build_from_current()
 async fn build_from_handle()
 {
 	let (tx, rx) = oneshot::channel();
-	let handle = Handle::current();
+	let handle   = Handle::current();
+	let exec     = TokioCt::try_from( handle ).expect( "create TokioCt from current" );
 
-	let exec = TokioCt::try_from( handle ).expect( "create TokioCt from current" );
 
 	let task = async move
 	{
 		let name = std::thread::current().name().expect( "some name" ).to_string();
+
 		tx.send( name ).expect( "send on oneshot" );
 	};
+
 
 	exec.spawn( task ).expect( "spawn" );
 
 	let output = exec.run_until(rx).await.expect( "read channel" );
+
 	assert_eq!( output, "build_from_handle" );
 }
+
 
 
 // pass a TokioCt to a function that takes exec: `impl Spawn`
@@ -102,9 +115,10 @@ async fn build_from_handle()
 //
 fn spawn()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
 	let ex2          = exec.clone();
+
 
 	let res = exec.block_on( async
 	{
@@ -112,6 +126,7 @@ fn spawn()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -124,8 +139,9 @@ fn spawn()
 //
 fn spawn_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -133,6 +149,7 @@ fn spawn_ref()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -145,8 +162,9 @@ fn spawn_ref()
 //
 fn spawn_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -154,6 +172,7 @@ fn spawn_with_ref()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -166,8 +185,9 @@ fn spawn_with_ref()
 //
 fn spawn_clone_with_ref()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -175,6 +195,7 @@ fn spawn_clone_with_ref()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -188,15 +209,17 @@ fn spawn_clone_with_ref()
 //
 fn spawn_clone_with_rc()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
-	let exec     = TokioCt::new().expect( "create tokio current thread" );
+	let (tx, mut rx) = mpsc::channel(1);
+	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
-		increment_clone( 4, Rc::new( exec.clone() ), tx );
+		increment_clone( 4, Rc::new(exec.clone()), tx );
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -210,12 +233,10 @@ fn spawn_clone_with_rc()
 fn spawn_handle()
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let res = exec.block_on( increment_spawn_handle( 4, exec.clone() ) );
+	let res  = exec.block_on( increment_spawn_handle(4, exec.clone()) );
 
 	assert_eq!( 5u8, res );
 }
-
 
 
 // pass an Rc<TokioCt> to a function that takes exec: `impl SpawnHandle`
@@ -225,12 +246,10 @@ fn spawn_handle()
 fn spawn_handle_arc()
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let res = exec.block_on( increment_spawn_handle( 4, Rc::new( exec.clone() ) ) );
+	let res  = exec.block_on( increment_spawn_handle(4, Rc::new(exec.clone())) );
 
 	assert_eq!( 5u8, res );
 }
-
 
 
 // pass a &TokioCt to a function that takes exec: `&dyn SpawnHandle`
@@ -239,9 +258,8 @@ fn spawn_handle_arc()
 //
 fn spawn_handle_os()
 {
-	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let result = exec.block_on( increment_spawn_handle_os( 4, &exec ) );
+	let exec   = TokioCt::new().expect( "create tokio current thread" );
+	let result = exec.block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -258,19 +276,24 @@ fn spawn_handle_many()
 
 	exec.block_on( async move
 	{
-		let amount  = 1000;
-		let mut rxs = Vec::with_capacity( amount );
+		let     amount = 1000;
+		let mut rxs    = Vec::with_capacity( amount );
+
 
 		for i in 0..amount
 		{
 			let (mut tx, rx) = mpsc::channel(3);
 
-			rxs.push( rx.fold(0, |_,i| futures::future::ready(i)) );
+			rxs.push( rx.fold(0, |_, i| futures::future::ready(i)) );
 
-			tokio::task::spawn_local( async move { tx.send(i).await.unwrap(); } );
+			tokio::task::spawn_local( async move
+			{
+				tx.send(i).await.unwrap();
+			});
 		}
 
-		futures::future::join_all( rxs ).await;
+
+		futures::future::join_all(rxs).await;
 	});
 }
 
@@ -278,16 +301,15 @@ fn spawn_handle_many()
 
 // ------------------ Local
 //
-
-
 // pass a TokioCt to a function that takes exec: `impl LocalSpawn`
 //
 #[ test ]
 //
 fn spawn_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
-	let exec = TokioCt::new().expect( "create tokio current thread" );
+	let (tx, mut rx) = mpsc::channel(1);
+	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -295,6 +317,7 @@ fn spawn_local()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -307,8 +330,9 @@ fn spawn_local()
 //
 fn spawn_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -317,8 +341,10 @@ fn spawn_ref_local()
 		rx.next().await.expect( "Some" )
 	});
 
+
 	assert_eq!( 5u8, res );
 }
+
 
 
 // pass a &TokioCt to a function that takes exec: `impl LocalSpawn`
@@ -327,8 +353,9 @@ fn spawn_ref_local()
 //
 fn spawn_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -336,6 +363,7 @@ fn spawn_with_ref_local()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -348,8 +376,9 @@ fn spawn_with_ref_local()
 //
 fn spawn_clone_with_ref_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
@@ -357,6 +386,7 @@ fn spawn_clone_with_ref_local()
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -370,15 +400,17 @@ fn spawn_clone_with_ref_local()
 //
 fn spawn_clone_with_rc_local()
 {
-	let (tx, mut rx) = mpsc::channel( 1 );
+	let (tx, mut rx) = mpsc::channel(1);
 	let exec         = TokioCt::new().expect( "create tokio current thread" );
+
 
 	let res = exec.block_on( async
 	{
-		increment_clone_local( 4, Rc::new( exec.clone() ), tx );
+		increment_clone_local( 4, Rc::new(exec.clone()), tx );
 
 		rx.next().await.expect( "Some" )
 	});
+
 
 	assert_eq!( 5u8, res );
 }
@@ -392,12 +424,10 @@ fn spawn_clone_with_rc_local()
 fn spawn_handle_local()
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let res = exec.block_on( increment_spawn_handle_local( 4, exec.clone() ) );
+	let res  = exec.block_on( increment_spawn_handle_local(4, exec.clone()) );
 
 	assert_eq!( 5u8, *res );
 }
-
 
 
 // pass an `Rc<TokioCt>` to a function that takes exec: `impl LocalSpawnHandle`
@@ -407,12 +437,10 @@ fn spawn_handle_local()
 fn spawn_handle_rc_local()
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let res = exec.block_on( increment_spawn_handle_local( 4, Rc::new( exec.clone() ) ) );
+	let res  = exec.block_on( increment_spawn_handle_local(4, Rc::new(exec.clone())) );
 
 	assert_eq!( 5u8, *res );
 }
-
 
 
 // pass a `&TokioCt` to a function that takes exec: `&dyn LocalSpawnHandle`
@@ -421,9 +449,8 @@ fn spawn_handle_rc_local()
 //
 fn spawn_handle_local_os()
 {
-	let exec = TokioCt::new().expect( "create tokio current thread" );
-
-	let result = exec.block_on( increment_spawn_handle_os( 4, &exec ) );
+	let exec   = TokioCt::new().expect( "create tokio current thread" );
+	let result = exec.block_on( increment_spawn_handle_os(4, &exec) );
 
 	assert_eq!( 5u8, result );
 }
@@ -436,8 +463,9 @@ fn spawn_handle_local_os()
 //
 fn spawn_outside_block_on()
 {
-	let (mut tx, mut rx) = mpsc::channel( 1 );
+	let (mut tx, mut rx) = mpsc::channel(1);
 	let exec             = TokioCt::new().expect( "create tokio current thread" );
+
 
 	exec.spawn( async move
 	{
@@ -451,7 +479,6 @@ fn spawn_outside_block_on()
 		rx.next().await.expect( "receive hello" )
 	});
 
-
 	assert_eq!( "hello", result );
 }
 
@@ -463,8 +490,7 @@ fn spawn_outside_block_on()
 //
 fn join_handle_detach()
 {
-	let exec = TokioCt::new().expect( "create tokio current thread" );
-
+	let exec             = TokioCt::new().expect( "create tokio current thread" );
 	let (in_tx , in_rx ) = oneshot::channel();
 	let (out_tx, out_rx) = oneshot::channel();
 
@@ -482,10 +508,9 @@ fn join_handle_detach()
 	//
 	handle.detach();
 
-
 	exec.block_on( async move
 	{
-		in_tx.send( 5u8 ).expect( "send on in" );
+		in_tx.send(5u8).expect( "send on in" );
 
 		assert_eq!( out_rx.await, Ok(5) );
 	});
@@ -501,9 +526,8 @@ fn yield_run_subtask_first() -> DynResult<()>
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( try_yield_now( &exec ) )
+	exec.block_on( try_yield_now(&exec) )
 }
-
 
 
 // pass a TokioCt to a function that requires a YieldNow.
@@ -514,10 +538,8 @@ fn yield_run_subtask_last() -> DynResult<()>
 {
 	let exec = &TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( without_yield_now( exec ) )
+	exec.block_on( without_yield_now(exec) )
 }
-
-
 
 
 // pass a TokioCt to a function that requires a SpawnBlocking.
@@ -528,60 +550,52 @@ fn spawn_blocking() -> DynResult<()>
 {
 	let exec = &TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( blocking( exec ) )
+	exec.block_on( blocking(exec) )
 }
-
 
 
 // pass an TokioCt to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn timer_should_wake_local()
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( timer_should_wake_up_local( exec.clone() ) );
+	exec.block_on( timer_should_wake_up_local(exec.clone()) );
 }
-
 
 
 // pass an TokioCt to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn run_timeout()
 {
 	let exec = &TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( timeout( exec ) );
+	exec.block_on( timeout(exec) );
 }
-
 
 
 // pass an TokioCt to a function that requires a Timer.
 //
-#[ cfg(any( feature="timer", feature="tokio_timer" )) ]
-//
+#[ cfg(any( feature = "timer", feature = "tokio_timer" )) ]
 #[ test ]
 //
 fn run_dont_timeout()
 {
 	let exec = &TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( dont_timeout( exec ) );
+	exec.block_on( dont_timeout(exec) );
 }
-
 
 
 // Verify TokioCt does not implement Timer when feature is not enabled.
 //
-#[ cfg(not(any( feature="timer", feature="tokio_timer" ))) ]
-//
+#[ cfg(not(any( feature = "timer", feature = "tokio_timer" ))) ]
 #[ test ]
 //
 fn no_feature_no_timer()
@@ -590,27 +604,24 @@ fn no_feature_no_timer()
 }
 
 
-
 // Verify tokio_io works when the tokio_io feature is enabled.
 //
 #[ cfg( feature = "tokio_io" ) ]
-//
 #[ test ]
 //
 fn tokio_io() -> DynResult<()>
 {
 	let exec = TokioCt::new().expect( "create tokio current thread" );
 
-	exec.block_on( tokio_io::tcp( exec.clone() ) )
+	exec.block_on( tokio_io::tcp(exec.clone()) )
 }
-
 
 
 // Verify tokio_io doesn't work when the tokio_io feature is not enabled.
 //
 #[ cfg(not( feature = "tokio_io" )) ]
-//
-#[ test ] #[ should_panic ]
+#[ test ]
+#[ should_panic ]
 //
 fn no_tokio_io()
 {
@@ -622,4 +633,128 @@ fn no_tokio_io()
 	};
 
 	exec.block_on( test );
+}
+
+
+// shutdown_timeout doesn't wait for a blocking task that runs longer than the timeout.
+//
+#[ test ]
+//
+fn shutdown_timeout()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let _task = exec.spawn_blocking( || std::thread::sleep( Duration::from_secs(10) ) );
+	let start = std::time::Instant::now();
+
+	exec.shutdown_timeout( Duration::from_millis(100) ).expect( "shutdown" );
+
+	assert!( start.elapsed() < Duration::from_secs(5) );
+}
+
+
+// shutdown_background doesn't wait for a blocking task.
+//
+#[ test ]
+//
+fn shutdown_background()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let _task = exec.spawn_blocking( || std::thread::sleep( Duration::from_secs(10) ) );
+	let start = std::time::Instant::now();
+
+	exec.shutdown_background().expect( "shutdown" );
+
+	assert!( start.elapsed() < Duration::from_secs(5) );
+}
+
+
+
+// Shutting down drops tasks that live in the LocalSet.
+//
+#[ test ]
+//
+fn shutdown_drops_local_tasks()
+{
+	struct Guard( Arc<AtomicBool> );
+
+
+	impl Drop for Guard
+	{
+		fn drop( &mut self )
+		{
+			self.0.store( true, SeqCst );
+		}
+	}
+
+
+	let exec    = TokioCt::new().expect( "create tokio current thread" );
+	let dropped = Arc::new( AtomicBool::new(false) );
+	let guard   = Guard( dropped.clone() );
+
+
+	exec.spawn_local( async move
+	{
+		let _guard = guard;
+
+		std::future::pending::<()>().await;
+
+	}).expect( "spawn" );
+
+
+	exec.shutdown_background().expect( "shutdown" );
+
+	assert!( dropped.load(SeqCst) );
+}
+
+
+
+// Shutting down a clone fails and gives the executor back, which keeps working.
+//
+#[ test ]
+//
+fn shutdown_cloned()
+{
+	let exec  = TokioCt::new().expect( "create tokio current thread" );
+	let clone = exec.clone();
+
+
+	let Err( TokioCtErr::Cloned(returned) ) = clone.shutdown_background()
+
+	else
+	{
+		panic!( "shutting down a clone should fail" );
+	};
+
+
+	assert_eq!
+	(
+		5,
+		returned.block_on(async
+		{
+			5
+		}),
+	);
+
+	drop( exec );
+
+	returned.shutdown_background().expect( "shutdown last copy" );
+}
+
+
+
+// Shutting down an executor created from a Handle fails, the runtime isn't ours.
+//
+#[ test ]
+//
+fn shutdown_from_handle()
+{
+	let rt   = tokio::runtime::Builder::new_current_thread().build().expect( "build runtime" );
+	let exec = TokioCt::try_from( rt.handle().clone() ).expect( "create TokioCt from handle" );
+
+	let Err( TokioCtErr::Handle(_) ) = exec.shutdown_timeout( Duration::from_millis(100) )
+
+	else
+	{
+		panic!( "shutting down an executor created from a handle should fail" );
+	};
 }
