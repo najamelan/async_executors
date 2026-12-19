@@ -38,11 +38,11 @@ All supported executors are turned on with features, see below.
 With [cargo add](https://github.com/killercup/cargo-edit):
 `cargo add async_executors`
 
-With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
+With [cargo yml](https://github.com/najamelan/cargo-yml):
 ```yaml
 dependencies:
 
-   async_executors: ^0.8
+   async_executors: 0.8
 ```
 
 With Cargo.toml
