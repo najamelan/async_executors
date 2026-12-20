@@ -5,6 +5,17 @@
 
 [Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
 
+### Fixed
+
+  - **BREAKING**: awaiting a `JoinHandle` or `BlockingHandle` from `TokioCt` or `TokioTp` now resumes the panic
+    of the task with its original payload, like the other executors do. Before, it panicked with a new message
+    and the payload was lost. A task that was canceled still panics with a message.
+  - **BREAKING**: when a task spawned on `GlommioCt` with `Spawn` or `LocalSpawn` panics, the panic is now caught
+    and the executor keeps running, like the other executors do. Before, the panic unwound out of `block_on`.
+  - Documentation: how each executor handles panics. `LocalPool` and `ThreadPool` behave differently for tasks
+    spawned with `Spawn`, as _futures_ implements that trait. The `JoinHandle` docs no longer claim that
+    async-std lets its worker thread unwind: async-executor catches the panic in the task.
+
 
 ## [0.8.0] - 2026-12-16
 

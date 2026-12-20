@@ -22,6 +22,10 @@
 //
 // ✔ pass an AsyncStd to a function that requires a SpawnBlocking.
 // ✔ pass an AsyncStd to a function that requires an object safe SpawnBlocking.
+// ✔ awaiting a BlockingHandle resumes the panic of the blocking task, with the original payload (also for spawn_blocking_dyn).
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload.
+// ✔ awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task, with the original payload.
+// ✔ when a task spawned with Spawn panics, the executor keeps running tasks.
 // ✔ pass an AsyncStd to a function that requires a Timer.
 // ✔ Verify tokio_io works when the async_std_tokio feature is enabled.
 // ✔ Verify tokio_io doesn't work when the async_std_tokio feature is not enabled.
@@ -494,4 +498,54 @@ fn no_tokio_io()
 	};
 
 	AsyncStd::block_on( test );
+}
+
+
+// Awaiting a BlockingHandle resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_panic()
+{
+	assert_task_panic( || AsyncStd::block_on( blocking_panic(AsyncStd) ) );
+}
+
+
+// Awaiting a BlockingHandle from spawn_blocking_dyn resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_dyn_panic()
+{
+	assert_task_panic( || AsyncStd::block_on( blocking_panic_dyn(&AsyncStd) ) );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	assert_task_panic( || AsyncStd::block_on( spawn_handle_panic(AsyncStd) ) );
+}
+
+
+// Awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_local_panics()
+{
+	assert_task_panic( || AsyncStd::block_on( local_spawn_handle_panic(AsyncStd) ) );
+}
+
+
+// When a task spawned with Spawn panics, the executor keeps running tasks.
+//
+#[ test ]
+//
+fn spawn_panic_keeps_running_tasks()
+{
+	AsyncStd::block_on( spawn_panic_keeps_running(AsyncStd) );
 }

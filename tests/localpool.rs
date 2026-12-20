@@ -11,6 +11,8 @@
 // ✔ pass a Rc<LocalSpawner> to a function that takes exec: `impl LocalSpawnHandle`
 // ✔ pass a   &LocalSpawner  to a function that takes exec: `&dyn LocalSpawnHandle`
 //
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload (also for LocalSpawnHandle).
+//
 // ✔ pass an LocalPool to a function that requires a Timer.
 // ✔ Verify LocalPool    does not implement Timer when feature is not enabled.
 // ✔ Verify LocalSpawner does not implement Timer when feature is not enabled.
@@ -189,4 +191,30 @@ fn no_feature_no_timer()
 {
 	static_assertions::assert_not_impl_any!( LocalPool   : Timer );
 	static_assertions::assert_not_impl_any!( LocalSpawner: Timer );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	let mut exec    = LocalPool::new();
+	let     spawner = exec.spawner();
+
+	assert_task_panic( || exec.run_until( spawn_handle_panic(spawner) ) );
+}
+
+
+// Awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_local_panics()
+{
+	let mut exec    = LocalPool::new();
+	let     spawner = exec.spawner();
+
+	assert_task_panic( || exec.run_until( local_spawn_handle_panic(spawner) ) );
 }

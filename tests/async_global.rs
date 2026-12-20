@@ -23,6 +23,10 @@
 //
 // ✔ pass an AsyncGlobal to a function that requires a SpawnBlocking.
 // ✔ pass an AsyncGlobal to a function that requires an object safe SpawnBlocking.
+// ✔ awaiting a BlockingHandle resumes the panic of the blocking task, with the original payload (also for spawn_blocking_dyn).
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload.
+// ✔ awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task, with the original payload.
+// ✔ when a task spawned with Spawn panics, the executor keeps running tasks.
 // ✔ pass an AsyncGlobal to a function that requires a Timer.
 // ✔ Verify AsyncGlobal does not implement Timer when feature is not enabled.
 // ✔ Verify Timeout future.
@@ -517,4 +521,54 @@ fn no_tokio_io()
 	};
 
 	AsyncGlobal::block_on( test );
+}
+
+
+// Awaiting a BlockingHandle resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_panic()
+{
+	assert_task_panic( || AsyncGlobal::block_on( blocking_panic(AsyncGlobal) ) );
+}
+
+
+// Awaiting a BlockingHandle from spawn_blocking_dyn resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_dyn_panic()
+{
+	assert_task_panic( || AsyncGlobal::block_on( blocking_panic_dyn(&AsyncGlobal) ) );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	assert_task_panic( || AsyncGlobal::block_on( spawn_handle_panic(AsyncGlobal) ) );
+}
+
+
+// Awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_local_panics()
+{
+	assert_task_panic( || AsyncGlobal::block_on( local_spawn_handle_panic(AsyncGlobal) ) );
+}
+
+
+// When a task spawned with Spawn panics, the executor keeps running tasks.
+//
+#[ test ]
+//
+fn spawn_panic_keeps_running_tasks()
+{
+	AsyncGlobal::block_on( spawn_panic_keeps_running(AsyncGlobal) );
 }

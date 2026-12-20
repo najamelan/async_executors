@@ -18,6 +18,9 @@
 //
 // ✔ pass a TokioTp to a function that requires a SpawnBlocking.
 // ✔ pass a TokioTp to a function that requires an object safe SpawnBlocking.
+// ✔ awaiting a BlockingHandle resumes the panic of the blocking task, with the original payload (also for spawn_blocking_dyn).
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload.
+// ✔ when a task spawned with Spawn panics, the executor keeps running tasks.
 // ✔ pass a TokioTp to a function that requires a Timer.
 // ✔ Verify TokioTp does not implement Timer when feature is not enabled.
 // ✔ Verify Timeout future.
@@ -339,6 +342,8 @@ fn spawn_blocking() -> DynResult<()>
 
 
 // pass a TokioTp to a function that requires an object safe SpawnBlocking.
+// ✔ awaiting a BlockingHandle resumes the panic of the blocking task, with the original payload (also for spawn_blocking_dyn).
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload.
 //
 #[ test ]
 //
@@ -379,4 +384,52 @@ fn no_tokio_io()
 	};
 
 	exec.block_on( test );
+}
+
+
+// Awaiting a BlockingHandle resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_panic()
+{
+	let exec = &TokioTp::new().expect( "create tokio threadpool" );
+
+	assert_task_panic( || exec.block_on( blocking_panic(exec) ) );
+}
+
+
+// Awaiting a BlockingHandle from spawn_blocking_dyn resumes the panic of the blocking task.
+//
+#[ test ]
+//
+fn spawn_blocking_dyn_panic()
+{
+	let exec = &TokioTp::new().expect( "create tokio threadpool" );
+
+	assert_task_panic( || exec.block_on( blocking_panic_dyn(exec) ) );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	let exec = &TokioTp::new().expect( "create tokio threadpool" );
+
+	assert_task_panic( || exec.block_on( spawn_handle_panic(exec) ) );
+}
+
+
+// When a task spawned with Spawn panics, the executor keeps running tasks.
+//
+#[ test ]
+//
+fn spawn_panic_keeps_running_tasks()
+{
+	let exec = &TokioTp::new().expect( "create tokio threadpool" );
+
+	exec.block_on( spawn_panic_keeps_running(exec) );
 }

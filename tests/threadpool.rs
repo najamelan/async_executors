@@ -5,6 +5,8 @@
 // ✔ pass a Arc<ThreadPool> to a function that takes exec: `impl SpawnHandle`
 // ✔ pass a    &ThreadPool  to a function that takes exec: `&dyn SpawnHandle`
 //
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload.
+//
 // ✔ Joinhandle::detach allows task to keep running.
 //
 // ✔ pass an ThreadPool to a function that requires a Timer.
@@ -139,4 +141,16 @@ fn run_dont_timeout()
 fn no_feature_no_timer()
 {
 	static_assertions::assert_not_impl_any!( ThreadPool: Timer );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	let exec = ThreadPool::new().expect( "create threadpool" );
+
+	assert_task_panic( || block_on( spawn_handle_panic(exec) ) );
 }

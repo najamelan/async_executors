@@ -118,7 +118,9 @@ _Async_executors_ has wrappers providing impls on various executors, namely _tok
 
 All wrappers also implement `Clone`, `Debug` and the zero sized ones also `Copy`. You can express you will need to clone in your API: `impl Spawn + Clone`.
 
-Note that you should never use `block_on` inside async contexts. Depending on the executor, this might hang or panic. Some backends we use like _tokio_ and `RemoteHandle` from _futures_ use `catch_unwind`, so try to keep futures unwind safe.
+Note that you should never use `block_on` inside async contexts. Depending on the executor, this might hang or panic.
+
+When a task panics, awaiting its `JoinHandle` or `BlockingHandle` resumes the panic with the original payload, on all executors. When a task spawned with `Spawn` or `LocalSpawn` panics, the executor catches the panic and keeps running, except for `LocalPool` and `ThreadPool` from _futures_, whose spawn traits are implemented by _futures_ itself: on `LocalPool` the panic unwinds out of `run` or `run_until`, and on `ThreadPool` it kills the worker thread, which is not replaced. Use `SpawnHandle` and `LocalSpawnHandle` on those to catch panics. As panics are caught with `catch_unwind`, try to keep futures unwind safe.
 
 #### Spawning with handles
 

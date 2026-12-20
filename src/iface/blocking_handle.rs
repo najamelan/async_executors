@@ -11,6 +11,10 @@ use std::{ pin::Pin, task::{ Context, Poll } };
 /// Await this handle for the output of the task. As opposed to a [`JoinHandle`](crate::JoinHandle), you can't cancel a blocking
 /// task once it has started running. If you drop this after the task starts running, it will just detach
 /// and let the task run in the background.
+///
+/// # Panics
+///
+/// When the blocking task panics, awaiting the handle resumes the panic with the original payload.
 //
 #[ derive( Debug ) ]
 //
@@ -99,14 +103,13 @@ impl<T: 'static> Future for BlockingHandle<T>
 				{
 					Ok(t) => Poll::Ready(t),
 
+					// Resume the original panic, like the other executors do.
+					//
+					Err(e) if e.is_panic() => std::panic::resume_unwind( e.into_panic() ),
+
 					Err(e) =>
 					{
-						panic!
-						(
-							"Task has been canceled or has panicked. \
-						Are you dropping the executor too early? Error: {}",
-							e
-						)
+						panic!( "Task has been canceled. Are you dropping the executor too early? Error: {}", e )
 					}
 				}
 			}

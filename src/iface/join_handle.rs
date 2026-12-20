@@ -23,10 +23,8 @@ use
 ///
 /// # Panics
 ///
-/// There is an inconsistency between executors when it comes to a panicking task.
-/// Generally we unwind the thread on which the handle is awaited when a task panics,
-/// but async-std will also let the executor working thread unwind. No `catch_unwind` was added to
-/// bring async-std in line with the other executors here.
+/// When a task panics, awaiting its JoinHandle resumes the panic with the original payload
+/// on the thread that awaits it. The executor keeps running.
 ///
 /// Awaiting the JoinHandle can also panic if you drop the executor before it completes.
 //
@@ -198,13 +196,13 @@ impl<T: 'static> Future for JoinHandle<T>
 				{
 					Ok(t) => Poll::Ready(t),
 
+					// Resume the original panic, like the other executors do.
+					//
+					Err(e) if e.is_panic() => std::panic::resume_unwind( e.into_panic() ),
+
 					Err(e) =>
 					{
-						panic!
-						(
-							"Task has been canceled or it has panicked. Are you dropping the executor too early? Error: {}",
-							e
-						);
+						panic!( "Task has been canceled. Are you dropping the executor too early? Error: {}", e );
 					}
 				}
 			}

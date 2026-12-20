@@ -4,7 +4,7 @@ use
 	futures_task  :: { FutureObj, LocalSpawn, Spawn, SpawnError               } ,
 	futures_util  :: { future::LocalFutureObj, task::LocalSpawnExt, FutureExt } ,
 	glommio_crate :: { GlommioError, LocalExecutor, LocalExecutorBuilder      } ,
-	std           :: { future::Future, rc::Rc                                 } ,
+	std           :: { future::Future, panic::AssertUnwindSafe, rc::Rc        } ,
 };
 
 
@@ -26,6 +26,10 @@ use
 /// # Panics
 ///
 /// Calling spawn from outside [`block_on`](GlommioCt::block_on) will panic.
+///
+/// When a task spawned with [`Spawn`] or [`LocalSpawn`] panics, the panic is caught and the
+/// executor keeps running, like on the other executors. Glommio itself would let the panic
+/// unwind out of [`block_on`](GlommioCt::block_on). Await a [`JoinHandle`] to get the panic of a task.
 //
 #[ derive( Debug, Clone ) ]
 #[ cfg_attr( nightly, doc(cfg( feature = "glommio" )) ) ]
@@ -65,11 +69,18 @@ impl LocalSpawn for GlommioCt
 {
 	fn spawn_local_obj( &self, future: LocalFutureObj<'static, ()> ) -> Result<(), SpawnError>
 	{
+		// Tokio, async-std and async-global-executor do the same for tasks nobody awaits. The panic
+		// hook has already reported the panic. State the task shares with other tasks can be left
+		// inconsistent, which is why futures should be unwind safe, see the readme.
+		//
+		let future = AssertUnwindSafe( future ).catch_unwind().map( drop );
+
 		glommio_crate::spawn_local( future ).detach();
 
 		Ok(())
 	}
 }
+
 
 
 impl<Out: 'static> LocalSpawnHandle<Out> for GlommioCt
