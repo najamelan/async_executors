@@ -5,6 +5,12 @@
 
 [Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
 
+### Added
+
+  - `BlockingHandle::std_thread` runs a closure on a new `std::thread` and returns a `BlockingHandle` for it.
+    This makes it possible to implement `SpawnBlocking` without any of the executor features. Thanks to
+    JakkuSakura for the idea in [#18](https://github.com/najamelan/async_executors/pull/18).
+
 ### Fixed
 
   - **BREAKING**: awaiting a `JoinHandle` or `BlockingHandle` from `TokioCt` or `TokioTp` now resumes the panic

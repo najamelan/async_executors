@@ -1,9 +1,13 @@
-use std::{ pin::Pin, task::{ Context, Poll } };
+use
+{
+	futures_channel :: { oneshot                                                      } ,
+	std             :: { io, panic::{ catch_unwind, resume_unwind, AssertUnwindSafe } } ,
+	std             :: { pin::Pin, task::{ ready, Context, Poll }, thread             } ,
+};
 
 
 #[ cfg( feature = "async_std" ) ] use async_std_crate::task::JoinHandle as AsyncStdJoinHandle;
 #[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use tokio::task::JoinHandle as TokioJoinHandle;
-#[ cfg( any( feature = "tokio_tp", feature = "tokio_ct" ) ) ] use std::task::ready;
 #[ cfg( feature = "async_global"                          ) ] use async_global_executor::Task as AsyncGlobalTask;
 
 
@@ -52,12 +56,49 @@ impl<T> BlockingHandle<T>
 	{
 		Self( InnerBh::AsyncStd(handle) )
 	}
+
+
+
+	/// Run `f` on a new [`std::thread`] and return a handle to await its output. This works without any
+	/// executor, eg. to implement [`SpawnBlocking`](crate::SpawnBlocking) for your own executor.
+	///
+	/// The handle is woken when the thread finishes. Dropping it lets the thread run on in the background.
+	///
+	/// # Errors
+	///
+	/// When the OS fails to create the thread, see [`std::thread::Builder::spawn`].
+	//
+	pub fn std_thread<F>( f: F ) -> io::Result<Self>
+
+		where F: FnOnce() -> T + Send + 'static ,
+		      T: Send + 'static                 ,
+
+	{
+		let (tx, rx) = oneshot::channel();
+
+
+		thread::Builder::new().spawn( move ||
+		{
+			// std catches the panic too, but only hands it to `JoinHandle::join`, which blocks. Catch it here
+			// so it goes through the channel, which wakes the task awaiting the handle.
+			//
+			// AssertUnwindSafe: std does the same internally. We never touch the state of `f` after it panicked,
+			// we only pass on the payload. Requiring `F: UnwindSafe` would be stricter than thread::spawn.
+			//
+			let result = catch_unwind( AssertUnwindSafe(f) );
+
+			// If the handle was dropped, nobody wants the output.
+			//
+			let _ = tx.send( result );
+		})?;
+
+
+		Ok(Self( InnerBh::StdThread(rx) ))
+	}
 }
 
 
 
-#[ allow( dead_code ) ]
-//
 enum InnerBh<T>
 {
 	/// Wrapper around tokio JoinHandle.
@@ -78,10 +119,9 @@ enum InnerBh<T>
 	//
 	AsyncStd( AsyncStdJoinHandle<T> ),
 
-	// Since the other variants are behind feature flags, the generic won't be
-	// used if we don't include this.
+	/// Output of a std::thread, including its panic payload.
 	//
-	Phantom( std::marker::PhantomData<fn() -> T> ),
+	StdThread( oneshot::Receiver< thread::Result<T> > ),
 }
 
 
@@ -91,7 +131,7 @@ impl<T: 'static> Future for BlockingHandle<T>
 	type Output = T;
 
 
-	fn poll( self: Pin<&mut Self>, _cx: &mut Context<'_> ) -> Poll<Self::Output>
+	fn poll( self: Pin<&mut Self>, cx: &mut Context<'_> ) -> Poll<Self::Output>
 	{
 		match &mut self.get_mut().0
 		{
@@ -99,13 +139,13 @@ impl<T: 'static> Future for BlockingHandle<T>
 			//
 			InnerBh::Tokio( handle ) =>
 			{
-				match ready!( Pin::new(handle).poll(_cx) )
+				match ready!( Pin::new(handle).poll(cx) )
 				{
 					Ok(t) => Poll::Ready(t),
 
 					// Resume the original panic, like the other executors do.
 					//
-					Err(e) if e.is_panic() => std::panic::resume_unwind( e.into_panic() ),
+					Err(e) if e.is_panic() => resume_unwind( e.into_panic() ),
 
 					Err(e) =>
 					{
@@ -114,9 +154,18 @@ impl<T: 'static> Future for BlockingHandle<T>
 				}
 			}
 
-			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll(_cx) ,
-			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll(_cx) ,
-			InnerBh::Phantom(_) => unreachable!()                                                               ,
+			#[ cfg( feature = "async_std"    ) ] InnerBh::AsyncStd   ( handle ) => Pin::new( handle ).poll(cx) ,
+			#[ cfg( feature = "async_global" ) ] InnerBh::AsyncGlobal( task   ) => Pin::new( task   ).poll(cx) ,
+
+			InnerBh::StdThread(rx) => match ready!( Pin::new(rx).poll(cx) )
+			{
+				Ok( Ok(t)        ) => Poll::Ready(t)           ,
+				Ok( Err(payload) ) => resume_unwind( payload ) ,
+
+				// The thread always sends, even when `f` panics.
+				//
+				Err(_) => unreachable!( "the std::thread dropped the sender without sending" )
+			}
 		}
 	}
 }
