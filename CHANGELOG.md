@@ -29,6 +29,7 @@
     async-std lets its worker thread unwind: async-executor catches the panic in the task.
   - Documentation: `SpawnHandle` explains how a library can add output types to its bounds without breaking its
     clients, and points to `SpawnExt::spawn_with_handle` from _futures_ for output types you can't list up front.
+  - Documentation: the readme claimed our traits are implemented on `LocalPool`. It's `LocalSpawner` that has them.
 
 
 ## [0.8.0] - 2026-12-16

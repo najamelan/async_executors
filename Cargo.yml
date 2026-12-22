@@ -59,7 +59,7 @@ features:
 
 
   # Turn on futures-timer. This will provide timer functionality for executors
-  # that don't have it built in: AsyncGlobal, Bindgen, LocalPool, ThreadPool.
+  # that don't have it built in: AsyncGlobal, Bindgen, LocalSpawner, ThreadPool.
   # Will also implement Timer on tokio executors if the tokio_timer feature is not enabled.
   #
   timer : [ futures-timer ]
@@ -125,8 +125,8 @@ features:
   glommio   : [ glommio_crate ]
 
 
-  # Add support for the futures LocalPool to SpawnHandle and LocalSpawnHandle.
-  # LocalPool will implement Timer if the timer feature is enabled.
+  # Implement SpawnHandle and LocalSpawnHandle for LocalSpawner, the spawner of the futures LocalPool.
+  # LocalSpawner will implement Timer if the timer feature is enabled.
   #
   localpool: [ futures-executor ]
 
