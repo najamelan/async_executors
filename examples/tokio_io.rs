@@ -46,7 +46,8 @@ pub async fn socket_pair() -> DynResult<(TcpStream, TcpStream)>
 }
 
 
-trait_set! {
+trait_set!
+{
 	pub trait LibExec = SpawnHandle<()> + TokioIo;
 }
 
@@ -73,7 +74,7 @@ async fn lib_function( exec_name: &str, exec: impl LibExec ) -> DynResult<()>
 fn main() -> DynResult<()>
 {
 	AsyncGlobal::block_on( lib_function("async-global-executor", AsyncGlobal) )?;
-	AsyncStd::block_on( lib_function("async-std", AsyncStd) )?;
+	AsyncStd   ::block_on( lib_function("async-std"            , AsyncStd   ) )?;
 
 	let tokio_ct = &TokioCt::new()?;
 

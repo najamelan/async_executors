@@ -22,14 +22,11 @@ jobs:
       - name: Run tests
         run : bash ci/test.bash
 
-      # glommio is left out because the baseline (0.7.0) uses glommio 0.8, which no longer compiles
-      # with recent glibc. Once 0.8.0 (glommio-ng) is published as the baseline, glommio can be added back.
-      #
       - name: Check semver
         uses: obi1kenobi/cargo-semver-checks-action@v2
         with:
           feature-group: only-explicit-features
-          features     : timer,tracing,async_global,async_global_tokio,async_std,async_std_tokio,tokio_ct,tokio_tp,tokio_io,tokio_timer,localpool,threadpool,bindgen,notwasm
+          features     : timer,tracing,async_global,async_global_tokio,async_std,async_std_tokio,tokio_ct,tokio_tp,tokio_io,tokio_timer,localpool,threadpool,bindgen,glommio,notwasm
 
   linux-nightly:
 

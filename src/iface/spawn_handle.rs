@@ -48,6 +48,17 @@ use
 /// So to enable several output types you can use the
 /// [following workaround](https://github.com/najamelan/async_executors/tree/master/examples/spawn_handle_multi.rs).
 /// You can also use the [trait-set](https://crates.io/crates/trait-set) crate to make that [more streamlined](https://github.com/najamelan/async_executors/tree/master/examples/trait_set.rs).
+///
+/// Every executor in this crate implements `SpawnHandle<Out>` for every `Out`, so requiring more output
+/// types never excludes one of them. In a library, adding an output type to the bounds of a public function
+/// still breaks clients whose own bounds only promise the old ones. Export a trait with a blanket impl like in
+/// the examples above and use it in your public API. Your clients only name your trait, so you can add output
+/// types to it later without breaking clients that use the executors from this crate.
+///
+/// If you can't list the output types up front, [`SpawnExt::spawn_with_handle`](futures_util::task::SpawnExt::spawn_with_handle)
+/// from the futures library spawns a future with any output type on everything that implements
+/// [`Spawn`](futures_task::Spawn), `dyn Spawn` included. It returns a [`RemoteHandle`](futures_util::future::RemoteHandle)
+/// instead of a [`JoinHandle`], so on tokio it doesn't use the native join handle.
 //
 #[ blanket(derive( Ref, Mut, Box, Arc, Rc )) ]
 //

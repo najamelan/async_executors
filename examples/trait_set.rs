@@ -14,7 +14,8 @@ use
 // We create a custom trait and tell the compiler that it can only ever be implemented
 // when the receiver implements all of the SpawnHandle variants we need.
 //
-trait_set! {
+trait_set!
+{
 	pub trait CustomSpawnHandle = SpawnHandle<String> + SpawnHandle<u8> + Send + Sync;
 }
 

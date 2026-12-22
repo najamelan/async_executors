@@ -38,7 +38,8 @@ use
 pub type DynResult<T> = Result< T, Box<dyn std::error::Error> >;
 
 
-trait_set! {
+trait_set!
+{
 	pub trait LibExec = SpawnHandle<()> + Timer;
 }
 

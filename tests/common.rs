@@ -228,7 +228,8 @@ pub async fn timer_should_wake_up( exec: impl SpawnHandle<()> + Clone + Timer + 
 		futures_util::pin_mut!( fast );
 		futures_util::pin_mut!( slow );
 
-		let res = futures_util::select! {
+		let res = futures_util::select!
+		{
 			_ = slow => false ,
 			_ = fast => true  ,
 		};
@@ -262,7 +263,8 @@ pub async fn timer_should_wake_up_local( exec: impl LocalSpawnHandle<()> + Clone
 		futures_util::pin_mut!( fast );
 		futures_util::pin_mut!( slow );
 
-		let res = futures_util::select! {
+		let res = futures_util::select!
+		{
 			_ = slow => false ,
 			_ = fast => true  ,
 		};
@@ -407,4 +409,98 @@ pub async fn blocking_void( exec: &dyn SpawnBlocking<()> ) -> DynResult<()>
 	assert!( flag.load(SeqCst) );
 
 	Ok(())
+}
+
+
+/// Payload for tasks that panic on purpose, so tests can check that awaiting the handle
+/// resumes the original panic and not a new one.
+//
+#[ derive( Debug ) ]
+//
+pub struct TaskPanic;
+
+
+// Awaiting the handle of a blocking task that panics should resume the original panic.
+//
+pub async fn blocking_panic( exec: impl SpawnBlocking<()> )
+{
+	exec.spawn_blocking( || std::panic::panic_any( TaskPanic ) ).await;
+}
+
+
+// Same through the object safe method.
+//
+pub async fn blocking_panic_dyn( exec: &dyn SpawnBlocking<()> )
+{
+	exec.spawn_blocking_dyn( Box::new(|| std::panic::panic_any( TaskPanic )) ).await;
+}
+
+
+// Awaiting the JoinHandle of a task that panics should resume the original panic.
+//
+pub async fn spawn_handle_panic( exec: impl SpawnHandle<()> )
+{
+	exec.spawn_handle( async
+	{
+		std::panic::panic_any( TaskPanic )
+
+	}).expect( "spawn" ).await;
+}
+
+
+// Check that `f` panics with a `TaskPanic` payload.
+//
+pub fn assert_task_panic( f: impl FnOnce() )
+{
+	let err =
+
+		std::panic::catch_unwind( std::panic::AssertUnwindSafe(f) ).expect_err( "awaiting the handle should panic" );
+
+
+	let msg = err.downcast_ref::<String>().cloned().or_else( || err.downcast_ref::<&str>().map( |s| s.to_string() ) );
+
+	assert!( err.is::<TaskPanic>(), "the original panic payload was lost, got: {msg:?}" );
+}
+
+
+// Awaiting the JoinHandle of a local task that panics should resume the original panic.
+//
+pub async fn local_spawn_handle_panic( exec: impl LocalSpawnHandle<()> )
+{
+	exec.spawn_handle_local( async
+	{
+		std::panic::panic_any( TaskPanic )
+
+	}).expect( "spawn" ).await;
+}
+
+
+
+// When a task that nobody awaits panics, the executor should keep running tasks.
+//
+pub async fn spawn_panic_keeps_running( exec: impl Spawn + SpawnHandle<u8> )
+{
+	let (tx, rx) = oneshot::channel();
+
+
+	exec.spawn( async move
+	{
+		tx.send(()).expect( "send" );
+
+		std::panic::panic_any( TaskPanic );
+
+	}).expect( "spawn" );
+
+
+	rx.await.expect( "the task ran" );
+
+
+	let out = exec.spawn_handle( async
+	{
+		5u8
+
+	}).expect( "spawn" ).await;
+
+
+	assert_eq!( 5, out );
 }

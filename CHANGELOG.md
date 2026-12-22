@@ -1,9 +1,35 @@
 # async_executors - CHANGELOG
 
 
-## [Unreleased]
+## [0.9.0] - 2026-12-22
 
-[Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
+[0.9.0]: https://github.com/najamelan/async_executors/compare/0.8.0..0.9.0
+
+### Added
+
+  - `BlockingHandle::std_thread` runs a closure on a new `std::thread` and returns a `BlockingHandle` for it.
+    This makes it possible to implement `SpawnBlocking` without any of the executor features. Thanks to
+    JakkuSakura for the idea in [#18](https://github.com/najamelan/async_executors/pull/18).
+
+### Updated
+
+  - **BREAKING**: `BlockingHandle` no longer implements the auto traits `UnwindSafe` and `RefUnwindSafe`, because
+    it can now hold the channel used by `BlockingHandle::std_thread`. `JoinHandle` doesn't implement them either.
+    If you move a `BlockingHandle` into `catch_unwind`, wrap it in `AssertUnwindSafe`.
+
+### Fixed
+
+  - **BREAKING**: awaiting a `JoinHandle` or `BlockingHandle` from `TokioCt` or `TokioTp` now resumes the panic
+    of the task with its original payload, like the other executors do. Before, it panicked with a new message
+    and the payload was lost. A task that was canceled still panics with a message.
+  - **BREAKING**: when a task spawned on `GlommioCt` with `Spawn` or `LocalSpawn` panics, the panic is now caught
+    and the executor keeps running, like the other executors do. Before, the panic unwound out of `block_on`.
+  - Documentation: how each executor handles panics. `LocalPool` and `ThreadPool` behave differently for tasks
+    spawned with `Spawn`, as _futures_ implements that trait. The `JoinHandle` docs no longer claim that
+    async-std lets its worker thread unwind: async-executor catches the panic in the task.
+  - Documentation: `SpawnHandle` explains how a library can add output types to its bounds without breaking its
+    clients, and points to `SpawnExt::spawn_with_handle` from _futures_ for output types you can't list up front.
+  - Documentation: the readme claimed our traits are implemented on `LocalPool`. It's `LocalSpawner` that has them.
 
 
 ## [0.8.0] - 2026-12-16

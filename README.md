@@ -38,18 +38,18 @@ All supported executors are turned on with features, see below.
 With [cargo add](https://github.com/killercup/cargo-edit):
 `cargo add async_executors`
 
-With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
+With [cargo yml](https://github.com/najamelan/cargo-yml):
 ```yaml
 dependencies:
 
-   async_executors: ^0.8
+   async_executors: 0.9
 ```
 
 With Cargo.toml
 ```toml
 [dependencies]
 
-    async_executors = "0.8"
+    async_executors = "0.9"
 ```
 
 ### Upgrade
@@ -61,7 +61,7 @@ Please check out the [changelog](https://github.com/najamelan/async_executors/bl
 
 This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
 
-The only hard dependencies are `futures-task` and `futures-util`. The rest are the optional dependencies to turn on support for each executor.
+The only hard dependencies are `futures-core`, `futures-task`, `futures-util`, `futures-channel`, `pin-project` and `blanket`. The rest are the optional dependencies to turn on support for each executor.
 
 ## Features
 
@@ -81,7 +81,7 @@ This crate has a lot of features. Lets go over them:
 - `tokio_tp`          : Tokio threadpool, enables a threadpool runtime from the [_tokio_](https://docs.rs/tokio) crate.
 - `tokio_timer`       : Will enable the `time` feature on _tokio_ and call `enable_time()` on any tokio runtimes you create. For tokio runtimes, this takes precedence over the `timer` feature.
 - `tokio_io`          : Will enable the `net` and `process` features on _tokio_ and call `enable_reactor()` on any tokio runtimes you create. [`TokioCt`] and [`TokioTp`] will implement the [`TokioIo`] trait.
-- `localpool`         : Enables the single threaded executor from [_futures-executor_](http://docs.rs/futures-executor). Supports `!Send` tasks. `LocalPool` and `LocalSpawner` will be re-exported from this crate and have our traits implemented.
+- `localpool`         : Enables the single threaded executor from [_futures-executor_](http://docs.rs/futures-executor). Supports `!Send` tasks. `LocalPool` and `LocalSpawner` will be re-exported from this crate. Our traits are implemented on `LocalSpawner`, which you get from `LocalPool::spawner`.
 - `threadpool`        : Enables the treadpool executor from [_futures-executor_](http://docs.rs/futures-executor). `ThreadPool` will be re-exported from this crate and have our traits implemented.
 - `bindgen`           : Enables the single threaded executor from [_wasm-bindgen-futures_](https://docs.rs/wasm-bindgen-futures). Wasm only. Supports `!Send` tasks.
 
@@ -118,7 +118,9 @@ _Async_executors_ has wrappers providing impls on various executors, namely _tok
 
 All wrappers also implement `Clone`, `Debug` and the zero sized ones also `Copy`. You can express you will need to clone in your API: `impl Spawn + Clone`.
 
-Note that you should never use `block_on` inside async contexts. Depending on the executor, this might hang or panic. Some backends we use like _tokio_ and `RemoteHandle` from _futures_ use `catch_unwind`, so try to keep futures unwind safe.
+Note that you should never use `block_on` inside async contexts. Depending on the executor, this might hang or panic.
+
+When a task panics, awaiting its `JoinHandle` or `BlockingHandle` resumes the panic with the original payload, on all executors. When a task spawned with `Spawn` or `LocalSpawn` panics, the executor catches the panic and keeps running, except for `LocalPool` and `ThreadPool` from _futures_, whose spawn traits are implemented by _futures_ itself: on `LocalPool` the panic unwinds out of `run` or `run_until`, and on `ThreadPool` it kills the worker thread, which is not replaced. Use `SpawnHandle` and `LocalSpawnHandle` on those to catch panics. As panics are caught with `catch_unwind`, try to keep futures unwind safe.
 
 #### Spawning with handles
 

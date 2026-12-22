@@ -27,6 +27,8 @@
 // ✔ Verify Timeout future.
 //
 // ✔ Joinhandle::detach allows task to keep running.
+// ✔ awaiting a JoinHandle resumes the panic of the task, with the original payload (also for LocalSpawnHandle).
+// ✔ when a task spawned with Spawn panics, the executor keeps running tasks.
 // - Test cpu pinning.
 // - What happens if we make a nested call to block_on
 // - What happens if we call exec constructor again inside block_on.
@@ -573,4 +575,43 @@ fn run_dont_timeout()
 	let exec = &GlommioCt::new( LocalExecutorBuilder::new(Placement::Unbound) ).expect( "create exec" );
 
 	exec.block_on( dont_timeout(exec) );
+}
+
+
+// Awaiting a JoinHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_panics()
+{
+	let builder = LocalExecutorBuilder::new( Placement::Unbound );
+	let exec    = GlommioCt::new( builder ).expect( "create exec" );
+
+	assert_task_panic( || exec.block_on( spawn_handle_panic(exec.clone()) ) );
+}
+
+
+// Awaiting a JoinHandle from LocalSpawnHandle resumes the panic of the task.
+//
+#[ test ]
+//
+fn spawn_handle_local_panics()
+{
+	let builder = LocalExecutorBuilder::new( Placement::Unbound );
+	let exec    = GlommioCt::new( builder ).expect( "create exec" );
+
+	assert_task_panic( || exec.block_on( local_spawn_handle_panic(exec.clone()) ) );
+}
+
+
+// When a task spawned with Spawn panics, the executor keeps running tasks.
+//
+#[ test ]
+//
+fn spawn_panic_keeps_running_tasks()
+{
+	let builder = LocalExecutorBuilder::new( Placement::Unbound );
+	let exec    = GlommioCt::new( builder ).expect( "create exec" );
+
+	exec.block_on( spawn_panic_keeps_running(exec.clone()) );
 }
