@@ -46,7 +46,8 @@ pub async fn socket_pair() -> DynResult<(TcpStream, TcpStream)>
 }
 
 
-trait_set! {
+trait_set!
+{
 	pub trait LibExec = SpawnHandle<()> + TokioIo;
 }
 

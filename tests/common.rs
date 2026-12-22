@@ -228,7 +228,8 @@ pub async fn timer_should_wake_up( exec: impl SpawnHandle<()> + Clone + Timer + 
 		futures_util::pin_mut!( fast );
 		futures_util::pin_mut!( slow );
 
-		let res = futures_util::select! {
+		let res = futures_util::select!
+		{
 			_ = slow => false ,
 			_ = fast => true  ,
 		};
@@ -262,7 +263,8 @@ pub async fn timer_should_wake_up_local( exec: impl LocalSpawnHandle<()> + Clone
 		futures_util::pin_mut!( fast );
 		futures_util::pin_mut!( slow );
 
-		let res = futures_util::select! {
+		let res = futures_util::select!
+		{
 			_ = slow => false ,
 			_ = fast => true  ,
 		};
