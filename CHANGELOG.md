@@ -21,6 +21,8 @@
   - Documentation: how each executor handles panics. `LocalPool` and `ThreadPool` behave differently for tasks
     spawned with `Spawn`, as _futures_ implements that trait. The `JoinHandle` docs no longer claim that
     async-std lets its worker thread unwind: async-executor catches the panic in the task.
+  - Documentation: `SpawnHandle` explains how a library can add output types to its bounds without breaking its
+    clients, and points to `SpawnExt::spawn_with_handle` from _futures_ for output types you can't list up front.
 
 
 ## [0.8.0] - 2026-12-16
