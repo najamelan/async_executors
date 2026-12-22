@@ -1,15 +1,21 @@
 # async_executors - CHANGELOG
 
 
-## [Unreleased]
+## [0.9.0] - 2026-12-22
 
-[Unreleased]: https://github.com/najamelan/async_executors/compare/0.8.0...dev
+[0.9.0]: https://github.com/najamelan/async_executors/compare/0.8.0..0.9.0
 
 ### Added
 
   - `BlockingHandle::std_thread` runs a closure on a new `std::thread` and returns a `BlockingHandle` for it.
     This makes it possible to implement `SpawnBlocking` without any of the executor features. Thanks to
     JakkuSakura for the idea in [#18](https://github.com/najamelan/async_executors/pull/18).
+
+### Updated
+
+  - **BREAKING**: `BlockingHandle` no longer implements the auto traits `UnwindSafe` and `RefUnwindSafe`, because
+    it can now hold the channel used by `BlockingHandle::std_thread`. `JoinHandle` doesn't implement them either.
+    If you move a `BlockingHandle` into `catch_unwind`, wrap it in `AssertUnwindSafe`.
 
 ### Fixed
 

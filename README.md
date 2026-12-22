@@ -42,14 +42,14 @@ With [cargo yml](https://github.com/najamelan/cargo-yml):
 ```yaml
 dependencies:
 
-   async_executors: 0.8
+   async_executors: 0.9
 ```
 
 With Cargo.toml
 ```toml
 [dependencies]
 
-    async_executors = "0.8"
+    async_executors = "0.9"
 ```
 
 ### Upgrade
@@ -61,7 +61,7 @@ Please check out the [changelog](https://github.com/najamelan/async_executors/bl
 
 This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
 
-The only hard dependencies are `futures-task` and `futures-util`. The rest are the optional dependencies to turn on support for each executor.
+The only hard dependencies are `futures-core`, `futures-task`, `futures-util`, `futures-channel`, `pin-project` and `blanket`. The rest are the optional dependencies to turn on support for each executor.
 
 ## Features
 
